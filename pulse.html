@@ -3,11 +3,8 @@
 <head>
 <meta charset="utf-8">
 <script>
-  // a hop between this site's pages (a tab in the top bar): no entrance animation, the page just cross-fades in
+  // a hop between this site's pages (a tab in the top bar): no entrance animation
   try { if (Number(sessionStorage.getItem("hop")) > Date.now() - 8000) document.documentElement.classList.add("hop"); sessionStorage.removeItem("hop"); } catch {}
-  // a page-to-page fade the browser cuts short (a hidden tab, a quick second click) is fine: the page is there either way
-  const quiet = (e) => { const t = e.viewTransition; if (t) for (const p of [t.ready, t.finished, t.updateCallbackDone]) p && p.catch(() => {}); };
-  addEventListener("pagereveal", quiet); addEventListener("pageswap", quiet);
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pulse · XO Board</title>
@@ -462,13 +459,7 @@
   @keyframes floatUp { 0% { opacity: 0; transform: translateY(8px); } 15%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
 
   /* ---------- one site: moving between /markets, /convictions, /contests and /pulse ---------- */
-  /* the browser cross-fades from page to page; the top bar stays put and the tab highlight slides to the new tab */
-  @view-transition { navigation: auto; }
-  .bar { view-transition-name: bar; }
-  .seg.views > .pill { view-transition-name: tab-pill; }
-  ::view-transition-group(*) { animation-duration: .3s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; }
-  @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+  /* a hop to the other page shows it as it is: no entrance animation, no page-to-page fade */
   .hop main > *, .hop .hero > * { animation: none !important; }
 
   /* ---------- polish: nothing appears or changes in a jump ---------- */
@@ -1525,7 +1516,7 @@ const showBlocks = (v) => {
 // a contest link shows the contest's blocks straight away, not the daily ones first
 if (view !== "today") showBlocks(view);
 for (const b of $("views").querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === (view === "today" ? "today" : "comp")));
-movePill($("views"), '[aria-pressed="true"]'); // in place before the first paint: the cross-fade from another page slides it here
+movePill($("views"), '[aria-pressed="true"]'); // in place before the first paint
 function setView(v, scroll = true, addr = true) {
   view = v; compCache = null; race.played = false;
   if (v !== "comp") compSlug = null;
