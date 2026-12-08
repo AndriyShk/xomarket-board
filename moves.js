@@ -70,8 +70,6 @@
       x.innerHTML = `${VIEWS[x.dataset.k].label} <span>${lists[x.dataset.k].length}</span>`;
     }
     if (typeof movePill === "function") movePill(el("bm-seg"), '[aria-pressed="true"]');
-    const tg = el("bm-tg");
-    if (D.telegram && /^https:\/\/t\.me\//.test(D.telegram)) { tg.href = D.telegram; tg.hidden = false; } else tg.hidden = true;
 
     const top = list.reduce((a, m) => (!a || V.val(m) > V.val(a) ? m : a), null), tu = top && userOf(top.u);
     const total = list.reduce((a, m) => a + V.val(m), 0), people = new Set(list.map((m) => m.u)).size;

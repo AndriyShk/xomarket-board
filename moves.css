@@ -10,8 +10,6 @@
 .bm-head .sp { flex: 1; }
 .bm-head .seg button span { color: var(--ink-3); font-weight: 600; margin-left: 2px; }
 .bm-head .seg button[aria-pressed="true"] span { color: var(--ink-2); }
-.bm-tg { height: 34px; }
-.bm-tg svg { width: 14px; height: 14px; }
 
 /* the week in three numbers, like the hero's totals */
 .bm-sum { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); margin: 0 16px 10px; border: 1px solid var(--line); border-radius: 12px; }
