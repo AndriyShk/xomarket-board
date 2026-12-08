@@ -57,6 +57,15 @@ const pool = async (items, n, fn) => {
   let i = 0;
   await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) await fn(items[i++]); }));
 };
+// XO opens a market at /event/<its event's slug>, which is not the market's own slug (that one gives XO's 404).
+// The event's slug comes with a market's own record: asked once per market shown, then kept (`ev`, "" if XO has none).
+async function eventSlugs(ids, ev) {
+  const need = ids.filter((id) => !(id in ev)).slice(0, 150);
+  await pool(need, 4, async (id) => {
+    try { const d = await getJSON(`${API}/markets/${id}`, 2); const m = d && (d.data || d); ev[id] = (m && (m.rootEventSlug || m.eventSlug)) || ""; }
+    catch (e) { if (e instanceof Abort && /^Blocked/.test(e.message)) throw e; } // not answered: asked again next run
+  });
+}
 const r2 = (x) => Math.round(x * 100) / 100;
 const dayKey = (ms) => new Date(ms).toISOString().slice(0, 10);
 const avatarOf = (url) => (url || "").replace("https://pbs.twimg.com/profile_images/", "");
@@ -78,7 +87,7 @@ const EXCLUDE = new Set((cfg.exclude || []).map((u) => u.toLowerCase()));
 // moves: id -> move (see out below); users: key -> [name, avatar, verified, colour]
 // markets: id -> [title, slug, image, board]; count: day -> { user: trades }; bots: user -> 1
 // priv: user -> [private 0/1, checked ms]
-let state = { last: {}, vol: {}, agg: {}, moves: {}, users: {}, markets: {}, count: {}, bots: {}, priv: {}, pscan: 0 };
+let state = { last: {}, vol: {}, agg: {}, moves: {}, users: {}, markets: {}, count: {}, bots: {}, priv: {}, pscan: 0, ev: {} };
 try { state = { ...state, ...JSON.parse(await readFile(STATE, "utf8")) }; } catch (e) { if (e.code !== "ENOENT") throw e; }
 
 function meet(u) { // a trader seen in a feed: their key, or null for nobody / excluded
@@ -153,7 +162,8 @@ console.log(`${open.size} open markets, ${busy.length} with new volume`);
 
 // ---------- 2. convictions: one feed for all of them ----------
 fills += await readFeed("c", `${API}/markets/activities?marketScope=onlyConviction`, "c", (a) => {
-  if (a.market) state.markets[a.market.id] = [a.market.title || "", a.market.eventSlug || a.market.slug || "", a.market.imageUrl || "", "c"];
+  if (a.market) state.markets[a.market.id] = [a.market.title || "", a.market.slug || "", a.market.imageUrl || "", "c"];
+  if (a.market && a.market.eventSlug) state.ev[a.market.id] = a.market.eventSlug;
   return a.market ? a.market.id : 0;
 }, 40);
 
@@ -204,6 +214,7 @@ if (maco) {
       state.users[key] = [s.u, s.a || "", s.v || 0, s.c || ""];
       const mk = maco.markets && maco.markets[g.mid];
       if (mk) state.markets[g.mid] = [mk.t, mk.s, mk.i || "", g.b];
+      if (maco.ev && maco.ev[g.mid]) state.ev[g.mid] = maco.ev[g.mid];
     }
   }
 } else console.log("Maco Board's data could not be read: its wins wait for the next run");
@@ -245,12 +256,15 @@ for (const [u, [, t]] of Object.entries(state.priv)) if (now - t > 7 * DAY) dele
 // ---------- 7. the feed ----------
 const moves = Object.values(state.moves).filter(shown).sort((a, b) => b.t - a.t).slice(0, 1500);
 const usedU = new Set(moves.map((m) => m.u)), usedM = new Set(moves.map((m) => String(m.mid)));
+state.ev ??= {};
+await eventSlugs([...usedM].filter((id) => state.markets[id] && state.markets[id][3] !== "p"), state.ev);
+for (const id of Object.keys(state.ev)) if (!state.markets[id]) delete state.ev[id];
 const out = {
   updatedAt: now,
   limits: { stake: cfg.stake, win: cfg.win },
   moves: moves.map(({ id, ...m }) => ({ id, ...m })),
   users: Object.fromEntries(Object.entries(state.users).filter(([k]) => usedU.has(k))),
-  markets: Object.fromEntries(Object.entries(state.markets).filter(([k]) => usedM.has(k))),
+  markets: Object.fromEntries(Object.entries(state.markets).filter(([k]) => usedM.has(k)).map(([k, m]) => [k, state.ev[k] ? [m[0], state.ev[k], ...m.slice(2)] : m])),
 };
 
 delete state.sent; delete state.tg; // left by the Telegram alerts of earlier versions

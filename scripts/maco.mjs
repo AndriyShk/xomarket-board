@@ -71,6 +71,15 @@ const pool = async (items, n, fn) => {
   let i = 0;
   await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) await fn(items[i++]); }));
 };
+// XO opens a market at /event/<its event's slug>, which is not the market's own slug (that one gives XO's 404).
+// The event's slug comes with a market's own record: asked once per market shown, then kept (`ev`, "" if XO has none).
+async function eventSlugs(ids, ev) {
+  const need = ids.filter((id) => !(id in ev)).slice(0, 150);
+  await pool(need, 4, async (id) => {
+    try { const d = await getJSON(`${API}/markets/${id}`, 2); const m = d && (d.data || d); ev[id] = (m && (m.rootEventSlug || m.eventSlug)) || ""; }
+    catch (e) { if (e instanceof Abort && /^Blocked/.test(e.message)) throw e; } // not answered: asked again next run
+  });
+}
 const r4 = (x) => Math.round(x * 1e4) / 1e4;
 const r2 = (x) => Math.round(x * 100) / 100;
 const dayKey = (ms) => new Date(ms).toISOString().slice(0, 10); // UTC day, "YYYY-MM-DD"
@@ -180,6 +189,7 @@ await pool(busy, 4, async (m) => {
       newest = Math.max(newest, t);
       if (a.activityType !== "USER_TRADE" || !a.market) continue;
       const mk = (state.markets[a.market.id] ??= { k: "c", t: a.market.title || "", s: a.market.slug || "", i: a.market.imageUrl || "", st: a.market.status || "ACTIVE", v: -1, seen: 0, tr: [] });
+      if (a.market.eventSlug) (state.ev ??= {})[a.market.id] = a.market.eventSlug;
       trade(mk, saw(a.user));
     }
     if (!d.meta || !d.meta.hasNextPage) break;
@@ -306,6 +316,7 @@ for (const [k, s] of Object.entries(state.users)) {
 }
 const keep = new Set(Object.values(state.users).flatMap((s) => Object.values(s.ev).map((e) => String(e[2]))));
 for (const [id, mk] of Object.entries(state.markets)) if (mk.st !== "ACTIVE" && !keep.has(id) && !listed.has(+id)) delete state.markets[id];
+for (const id of Object.keys(state.ev || {})) if (!state.markets[id]) delete state.ev[id];
 state.from = start;
 
 // ---------- 5. rank every day, per board ----------
@@ -461,7 +472,9 @@ for (const [slug, k] of Object.entries(state.contests)) {
 }
 
 out.users = Object.fromEntries([...names].map((u) => [u, state.meta[u] || ["", 0, ""]]));
-out.markets = Object.fromEntries([...marketsShown].filter((id) => state.markets[id]).map((id) => { const m = state.markets[id]; return [id, [m.t, m.s, m.i]]; }));
+state.ev ??= {};
+await eventSlugs([...marketsShown].filter((id) => state.markets[id]).map(String), state.ev);
+out.markets = Object.fromEntries([...marketsShown].filter((id) => state.markets[id]).map((id) => { const m = state.markets[id]; return [id, [m.t, state.ev[id] || m.s, m.i]]; }));
 out.updatedAt = Date.now(); // when the run finished: a run on GitHub can take minutes
 
 await write(STATE, state);
