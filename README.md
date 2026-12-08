@@ -9,15 +9,17 @@ Live: https://xomarket-board.vercel.app
 
 | address | page |
 | --- | --- |
-| `/markets` (`/` redirects here) | `index.html`: Markets |
-| `/convictions` | `index.html`: Convictions |
-| `/contests`, `/contests/<slug>` | `index.html`: every XO contest, and a markets/convictions contest's board |
-| `/pulse`, `/pulse/contests/<slug>` | `pulse.html`: Pulse's live round and daily board, and a Pulse contest's board |
+| `/markets` (`/` redirects here) | Markets |
+| `/convictions` | Convictions |
+| `/contests`, `/contests/<slug>` | every XO contest, and a markets/convictions contest's board |
+| `/pulse`, `/pulse/contests/<slug>` | Pulse's live round and daily board, and a Pulse contest's board |
 
-The routes are rewrites in `vercel.json` (and the same in `dev.mjs`). Both pages share one top bar; switching
-between Markets, Convictions and Contests stays on the page, Pulse is a separate page. The hash addresses of earlier
-versions (`#convictions`, `#contest/<slug>`) still work. `moves.js` + `moves.css` are the Big moves block both pages
-carry under their top 3.
+One page, `index.html`, for every address (rewrites in `vercel.json`, the same in `dev.mjs`). It holds two apps:
+`#app-m` (Markets, Convictions, Contests) and `#app-p` (Pulse, ids prefixed `p-`, styles scoped under `#app-p`).
+Each app's script only sees its own container. `router.js` switches between them with the History API: a tab, a
+link to one of these addresses or back/forward never reloads the page. Pulse starts on first use (or a few seconds
+after the page is idle). The hash addresses of earlier versions (`#convictions`, `#contest/<slug>`) still work.
+`moves.js` + `moves.css` are the Big moves block; the router moves it into whichever app is on screen.
 
 ## Data
 

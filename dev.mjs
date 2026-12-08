@@ -1,4 +1,4 @@
-// Local preview on http://localhost:8776. Serves the pages like Vercel does (/pulse is pulse.html) and answers the
+// Local preview on http://localhost:8776. Serves the pages like Vercel does (every page is index.html) and answers the
 // API the way production does: /api/data?b=maco|pulse|moves from the live data branches (or data/<b>.json when
 // offline), /api/price straight from XO's order book, /api/nudge as a no-op.
 // Usage: node dev.mjs
@@ -36,7 +36,7 @@ createServer(async (req, res) => {
   // the same addresses as vercel.json
   if (path === "/") { res.writeHead(307, { Location: "/markets" + url.search }).end(); return; }
   if (/^\/(markets|convictions|contests(\/[\w-]+)?)\/?$/.test(path)) path = "/index.html";
-  else if (/^\/pulse(\/contests\/[\w-]+)?\/?$/.test(path)) path = "/pulse.html";
+  else if (/^\/pulse(\/contests\/[\w-]+)?\/?$/.test(path)) path = "/index.html";
   const file = join(ROOT, path.endsWith("/") ? path + "index.html" : path);
   if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
   try {
