@@ -4,19 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>XO Board</title>
-<meta name="description" content="XO Market's boards in one place: markets, convictions, Pulse and contests. Who's up today, the race of the leaders, the big moves, and your rank.">
+<meta name="description" content="XO Market's boards in one place: markets, convictions, Pulse and contests. Who's up today, the race of the leaders, and your rank.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="XO Board: who's up on XO Market today?">
-<meta property="og:description" content="Markets, convictions, Pulse and contests on XO Market: who's up today, the race of the leaders, the big moves, and your rank.">
+<meta property="og:description" content="Markets, convictions, Pulse and contests on XO Market: who's up today, the race of the leaders, and your rank.">
 <meta property="og:image" content="https://xomarket-board.vercel.app/og.png?v=3">
 <meta property="og:url" content="https://xomarket-board.vercel.app/markets">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="XO Board: who's up on XO Market today?">
-<meta name="twitter:description" content="Markets, convictions, Pulse and contests on XO Market: who's up today, the race of the leaders, the big moves, and your rank.">
+<meta name="twitter:description" content="Markets, convictions, Pulse and contests on XO Market: who's up today, the race of the leaders, and your rank.">
 <meta name="twitter:image" content="https://xomarket-board.vercel.app/og.png?v=3">
 <meta name="theme-color" content="#f5f5f5">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23ff87a6'/><g class='eq' fill='%23101114'><rect x='14' y='29' width='6' height='18' rx='3'/><rect x='24' y='19' width='6' height='28' rx='3'/><rect x='34' y='24' width='6' height='23' rx='3'/><rect x='44' y='13' width='6' height='34' rx='3'/></g></svg>">
-<link rel="stylesheet" href="/moves.css">
 <link rel="preload" href="/fonts/open-runde-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   @font-face { font-family: "Open Runde"; font-weight: 400; font-display: swap; src: url(/fonts/open-runde-latin-400-normal.woff2) format("woff2"); }
@@ -467,7 +466,6 @@
 
   /* ---------- one page, two apps: #app-m (Markets, Convictions, Contests) and #app-p (Pulse) ---------- */
   /* Pulse's own rules are in the second style block, scoped to #app-p; a tab switch shows one app, hides the other */
-  .bm-slot:empty { display: none; }
   /* blocks slide in on the first paint only: after a tab switch an app just appears as it was */
   .xb-switched .hero > *, .xb-switched main > * { animation: none !important; }
 
@@ -489,8 +487,6 @@
   .tab, .seg button { position: relative; z-index: 1; transition: color .2s; }
   .pill { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; border-radius: 9px; background: var(--ink); transition: transform .3s cubic-bezier(.3,.8,.2,1), width .3s cubic-bezier(.3,.8,.2,1); }
   .seg .pill { border-radius: 8px; background: var(--card); box-shadow: 0 1px 2px rgba(16,17,20,.12); }
-  /* light and dark cross-fade (only used where the browser can't snapshot the page) */
-  .theming, .theming * { transition: background-color .3s ease, color .3s ease, border-color .3s ease !important; }
 
   @media (max-width: 860px) {
     .hero { grid-template-columns: 1fr; }
@@ -1015,8 +1011,6 @@
   & .tab, & .seg button { position: relative; z-index: 1; transition: color .2s; }
   & .pill { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; border-radius: 9px; background: var(--ink); transition: transform .3s cubic-bezier(.3,.8,.2,1), width .3s cubic-bezier(.3,.8,.2,1); }
   & .seg .pill { border-radius: 8px; background: var(--card); box-shadow: 0 1px 2px rgba(16,17,20,.12); }
-  /* light and dark cross-fade (only used where the browser can't snapshot the page) */
-  & .theming, & .theming * { transition: background-color .3s ease, color .3s ease, border-color .3s ease !important; }
   /* four totals in two rows on phones */
   /* up to 1100px the contest card is too narrow for three facts in a row: dates and the countdown side by side,
      the prizes on their own full-width row so they stay on one line */
@@ -1273,19 +1267,6 @@
   <div class="sec-title v-today"><h2>Today's top 3</h2><small id="podium-note"></small></div>
   <section class="podium v-today" id="podium" aria-label="Top three"><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div></section>
 
-  <div class="bm-slot" id="bm-slot-m">
-  <section class="card bm v-today bm-off" id="bm" aria-label="Big moves">
-    <div class="bm-head">
-      <h2><span class="wh" aria-hidden="true">🐋</span>Big moves</h2>
-      <small class="bm-sub" id="bm-sub"></small>
-      <span class="sp"></span>
-      <div class="seg" id="bm-seg" role="group" aria-label="Stakes or wins"><button type="button" data-k="stake" aria-pressed="true">Stakes</button><button type="button" data-k="win" aria-pressed="false">Wins</button></div>
-    </div>
-    <div class="bm-sum" id="bm-sum" hidden></div>
-    <div class="bm-list" id="bm-list"></div>
-    <div class="bm-more" id="bm-more" hidden></div>
-  </section>
-  </div>
 
   <section class="card board v-today">
     <div class="board-head">
@@ -1496,7 +1477,6 @@
   <div class="sec-title v-today"><h2>Today's top 3</h2><small id="p-podium-note"></small></div>
   <section class="podium v-today" id="p-podium" aria-label="Top three"><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div></section>
 
-  <div class="bm-slot" id="bm-slot-p"></div>
 
   <section class="card board v-today">
     <div class="board-head">
@@ -1603,16 +1583,15 @@ try { saved = localStorage.getItem("theme"); } catch {}
 setTheme(saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
 $("theme").onclick = () => {
   const t = root.dataset.theme === "dark" ? "light" : "dark";
-  const swap = () => { setTheme(t); try { localStorage.setItem("theme", t); } catch {} render(); drawRace(); window.dispatchEvent(new Event("xb-theme")); };
-  // the browser cross-fades a snapshot of the whole page (chart included) where it can; elsewhere the colours ease over
-  if (document.startViewTransition && !noMotion() && !document.hidden) {
+  // only the app on screen redraws now (each listens for xb-theme); the other one catches up when it is next shown
+  const swap = () => { setTheme(t); try { localStorage.setItem("theme", t); } catch {} window.dispatchEvent(new Event("xb-theme")); };
+  // the browser cross-fades a snapshot of the whole page (chart included) where it can
+  if (document.startViewTransition && !noMotion() && !window.document.hidden) {
     const vt = document.startViewTransition(swap);
     for (const part of [vt.ready, vt.finished, vt.updateCallbackDone]) part.catch(() => {}); // an aborted fade still switched the theme
     return;
   }
-  root.classList.add("theming");
-  swap();
-  setTimeout(() => root.classList.remove("theming"), 350);
+  swap(); // no cross-fade here (reduced motion, an older browser, a tab out of sight): the colours just switch
 };
 
 // ---------- formatting ----------
@@ -2050,7 +2029,6 @@ function setBoard(b, push = true) {
   board = b; compSlug = null; view = b === "f" ? "hub" : "today"; compCache = null; race.played = false;
   $("wins-list").scrollTop = 0;
   showView();
-  if (window.BigMoves) BigMoves.render();
   history[push ? "pushState" : "replaceState"](null, "", PATHS[b] + location.search);
   setTitle();
   for (const x of $("views").querySelectorAll("[data-board]")) x.setAttribute("aria-pressed", String(x.dataset.board === b));
@@ -2974,8 +2952,10 @@ load();
 setInterval(load, 6e4);
 setInterval(() => { if (days) showUpdated(); }, 3e4);
 
-// what the rest of the page uses: the router (XB) and the Big moves block (moves.js)
+// what the router (router.js) uses
 Object.assign(window, { avatar, VER, movePill, noMotion });
+let themeStale = false;
+window.addEventListener("xb-theme", () => { if (BOX.hidden) themeStale = true; else { render(); drawRace(); } });
 window.Maco = {
   board: () => board,
   // show what an address of this app asks for; the router has already put it in the address bar
@@ -2986,6 +2966,7 @@ window.Maco = {
       else if (board !== "f" || slug !== compSlug || view === "today") openContest(slug, false);
     } else if (b !== board) setBoard(b, false);
     setTitle();
+    if (themeStale) { themeStale = false; render(); drawRace(); }
   },
 };
 
@@ -3030,7 +3011,8 @@ const setTheme = (t) => { root.dataset.theme = t; document.querySelector('meta[n
 let saved = null;
 try { saved = localStorage.getItem("theme"); } catch {}
 setTheme(saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
-window.addEventListener("xb-theme", () => { render(); drawRace(); }); // the top bar's theme switch belongs to the Markets app
+let themeStale = false; // the top bar's theme switch belongs to the Markets app; Pulse redraws only while on screen
+window.addEventListener("xb-theme", () => { if (BOX.hidden) themeStale = true; else { render(); drawRace(); } });
 // ---------- formatting ----------
 const money = (x, sign = true) => {
   const a = Math.abs(x);
@@ -4481,12 +4463,12 @@ window.PulseApp = {
     if (slug) { if (slug !== compSlug) openContest(slug, false); }
     else if (view !== "today") setView("today", false, false);
     pollOdds(); // skipped while Pulse was out of sight
+    if (themeStale) { themeStale = false; render(); drawRace(); }
   },
 };
 
 }
 </script>
 <script src="/router.js"></script>
-<script src="/moves.js"></script>
 </body>
 </html>

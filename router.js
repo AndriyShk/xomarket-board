@@ -14,7 +14,6 @@
     app = a;
     $("app-m").hidden = a !== "m";
     $("app-p").hidden = a !== "p";
-    $("bm-slot-" + a).append($("bm")); // Big moves sits in whichever app is on screen
     const on = a === "m" ? Maco.board() : /\/contests\//.test(location.pathname) ? "f" : "p"; // a Pulse contest is under Contests
     for (const x of $("views").querySelectorAll("[data-board]")) x.setAttribute("aria-pressed", String(x.dataset.board === on));
     movePill($("views"), '[aria-pressed="true"]');
@@ -22,7 +21,6 @@
       window.scrollTo(0, 0);
       requestAnimationFrame(() => window.dispatchEvent(new Event("resize"))); // charts measured while hidden size themselves
     }
-    if (window.BigMoves) BigMoves.render();
   }
 
   let first = true;
@@ -46,11 +44,6 @@
       if (path !== location.pathname) history[replace ? "replaceState" : "pushState"](null, "", path + location.search);
       route(path);
     },
-  };
-  window.bmBoard = () => {
-    if (app === "p") return "p";
-    const b = Maco.board();
-    return b === "m" || b === "c" ? b : null;
   };
 
   // the tabs

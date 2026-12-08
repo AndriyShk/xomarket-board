@@ -2,9 +2,9 @@
 // chain can break). The page calls this when a data file looks old; with a GH_TOKEN env var (fine-grained, this repo
 // only: Contents read, Actions read and write) it starts the workflow again, at most once every 10 minutes.
 // Without the token it does nothing.
-// GET /api/nudge?b=maco|pulse|moves → { started }   (edge-cached 60 s per file, so visitors can't spam GitHub)
+// GET /api/nudge?b=maco|pulse → { started }   (edge-cached 60 s per file, so visitors can't spam GitHub)
 const REPO = 'AndriyShk/xomarket-board';
-const FILES = new Set(['maco', 'pulse', 'moves']); // one workflow builds all three
+const FILES = new Set(['maco', 'pulse']); // one workflow builds both
 
 export default async function handler(req, res) {
   const q = req.query || {};

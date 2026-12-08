@@ -3,9 +3,6 @@ name: board
 # grows; the site reads the files from there, so a data update never redeploys it):
 #   maco/days.json + maco/state.json    Markets, Convictions, Contests   (scripts/maco.mjs, at most every ~10 minutes)
 #   pulse/days.json + pulse/state.json  Pulse                            (scripts/pulse.mjs, every run)
-#   moves/feed.json                     the Big moves block              (scripts/moves.mjs, every run, after the two)
-# moves/state.json holds trades by profiles not yet checked for privacy, so it is never published: it lives in the
-# Actions cache, which only this repo's workflows can read.
 # GitHub's own schedule is unreliable (for a new repo it may not fire at all), so each run starts the next one,
 # 5 minutes after it began; the schedule, a push to main and api/nudge.js only restart the chain if it ever breaks.
 # Extra chains merge: the concurrency group keeps one run going and one waiting, and a waiting run that is replaced
@@ -35,9 +32,6 @@ jobs:
           if git fetch --depth=1 origin data 2>/dev/null; then git archive FETCH_HEAD | tar -x -C data; fi
           rm -f data/vercel.json
           ls -R data
-      - name: Restore what Big moves remembers
-        uses: actions/cache/restore@v4
-        with: { path: data/moves/state.json, key: 'moves-${{ github.run_id }}', restore-keys: 'moves-' }
       - name: Pulse
         continue-on-error: true
         run: node scripts/pulse.mjs
@@ -51,17 +45,10 @@ jobs:
           if [ -n "$FULL" ] || [ "${{ github.event_name }}" = "push" ] || [ "$age" -ge 540 ]; then node scripts/maco.mjs; else echo "built ${age}s ago, next run"; fi
         env:
           FULL: ${{ inputs.full && '1' || '' }}
-      - name: Big moves
-        continue-on-error: true
-        run: node scripts/moves.mjs
-      - name: Remember it for the next run
-        if: always() && hashFiles('data/moves/state.json') != ''
-        uses: actions/cache/save@v4
-        with: { path: data/moves/state.json, key: 'moves-${{ github.run_id }}' }
       - name: Publish to the data branch
         run: |
-          mkdir -p pub/maco pub/pulse pub/moves
-          for f in maco/days.json maco/state.json pulse/days.json pulse/state.json moves/feed.json; do
+          mkdir -p pub/maco pub/pulse
+          for f in maco/days.json maco/state.json pulse/days.json pulse/state.json; do
             [ -f "data/$f" ] && cp "data/$f" "pub/$f"
           done
           cd pub

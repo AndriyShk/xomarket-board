@@ -1,12 +1,11 @@
 // Serves one of the board's data files straight from this repo's `data` branch (the board workflow builds them).
 // raw.githubusercontent caches a file for 5 minutes whatever you ask for; the GitHub API does not, so the page
 // reads through this function instead and sees a refresh within seconds.
-// GET /api/data?b=maco|pulse|moves   (edge-cached 20 s, so GitHub is asked at most a few times a minute per file)
+// GET /api/data?b=maco|pulse   (edge-cached 20 s, so GitHub is asked at most a few times a minute per file)
 const REPO = 'AndriyShk/xomarket-board';
 const SOURCES = {
   maco: { file: 'maco/days.json' }, // Markets, Convictions, Contests
   pulse: { file: 'pulse/days.json' },
-  moves: { file: 'moves/feed.json' }, // the Big moves block
 };
 
 export default async function handler(req, res) {
