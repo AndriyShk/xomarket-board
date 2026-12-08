@@ -10,7 +10,7 @@ import { extname, join, normalize } from "node:path";
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const PORT = Number(process.env.PORT) || 8776;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
-const RAW = { maco: "AndriyShk/maco-board/data/days.json", pulse: "AndriyShk/pulse-board/data/days.json", moves: "AndriyShk/big-moves/data/feed.json" };
+const RAW = { maco: "maco/days.json", pulse: "pulse/days.json", moves: "moves/feed.json" }; // paths on the data branch
 
 createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
@@ -19,7 +19,7 @@ createServer(async (req, res) => {
     const b = url.searchParams.get("b");
     if (!RAW[b]) return json(400, { error: "unknown file" });
     try {
-      const r = await fetch(`https://raw.githubusercontent.com/${RAW[b]}?t=${Date.now()}`);
+      const r = await fetch(`https://raw.githubusercontent.com/AndriyShk/xomarket-board/data/${RAW[b]}?t=${Date.now()}`);
       if (!r.ok) throw new Error(r.status);
       const text = await r.text();
       writeFile(join(ROOT, "data", b + ".json"), text).catch(() => {});

@@ -777,7 +777,7 @@
     <ul>
       <li>Profit counts on the day it is locked in, the way XO's Net PnL does: when shares are sold, or when a resolved market pays out. Open positions don't count until then.</li>
       <li>Each sale or payout is worth its shares × (price − your average entry price), from your public XO activity, the same figure the app shows. Fees are left out.</li>
-      <li>Markets and convictions are two separate boards; Pulse rounds have <a href="https://xo-pulse-board.vercel.app" target="_blank" rel="noopener">their own</a>.</li>
+      <li>Markets and convictions are two separate boards; Pulse rounds have <a href="/pulse">their own</a>.</li>
       <li>Today's totals count positions settled today, even if they were opened earlier: Staked on them is what those shares cost, whenever they were bought. One market settled by two traders is two positions.</li>
       <li id="how-day">A day on this board runs from 00:00 to 24:00 UTC; today's numbers keep updating until it ends.</li>
       <li id="how-window">Everything on this page is today's, unless you pick another day in the leaderboard.</li>
@@ -805,7 +805,7 @@
 const REF = "https://app.xo.market/?r=andriy_shkinder"; // every trade link opens XO, with the referral code
 const XO_API = "https://api-mainnet.xo.market/api";
 // the one data file. The indexer publishes it to the repo's `data` branch; the copy next to the page is the fallback
-const DATA_RAW = "https://raw.githubusercontent.com/AndriyShk/maco-board/data/days.json", DATA_LOCAL = "data/maco.json";
+const DATA_RAW = "https://raw.githubusercontent.com/AndriyShk/xomarket-board/data/maco/days.json", DATA_LOCAL = "data/maco.json";
 const PAGE = 50;
 const MIN_DECIDED = 3; // markets settled in a day needed for the win-rate tab
 const ROUND = 5 * 6e4;

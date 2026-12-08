@@ -1,0 +1,16 @@
+{
+  "event": {
+    "enabled": true,
+    "name": "Pulse PnL Panache",
+    "prizes": "3K USDC + 30K CP",
+    "url": "https://beta.xo.market/contests/trading-contest-btc5-1",
+    "slug": "trading-contest-btc5-1"
+  },
+  "start": "2026-10-20T12:00:00Z",
+  "end": "2026-11-03T12:00:00Z",
+  "windowDays": 7,
+  "metric": "pnl",
+  "exclude": [
+    "predictiontalk"
+  ]
+}

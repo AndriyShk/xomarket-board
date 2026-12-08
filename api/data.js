@@ -1,19 +1,19 @@
-// Serves one of the board's data files straight from the `data` branch of the repo that builds it:
-// Markets/Convictions/Contests from maco-board, Pulse from pulse-board, big moves from big-moves.
+// Serves one of the board's data files straight from this repo's `data` branch (the board workflow builds them).
 // raw.githubusercontent caches a file for 5 minutes whatever you ask for; the GitHub API does not, so the page
 // reads through this function instead and sees a refresh within seconds.
 // GET /api/data?b=maco|pulse|moves   (edge-cached 20 s, so GitHub is asked at most a few times a minute per file)
+const REPO = 'AndriyShk/xomarket-board';
 const SOURCES = {
-  maco: { repo: 'AndriyShk/maco-board', file: 'days.json' },
-  pulse: { repo: 'AndriyShk/pulse-board', file: 'days.json' },
-  moves: { repo: 'AndriyShk/big-moves', file: 'feed.json' },
+  maco: { file: 'maco/days.json' }, // Markets, Convictions, Contests
+  pulse: { file: 'pulse/days.json' },
+  moves: { file: 'moves/feed.json' }, // the Big moves block
 };
 
 export default async function handler(req, res) {
   // exactly ?b=<known file>: anything else would be a fresh cache key, i.e. a way to make this function call GitHub on every request
   const q = req.query || {}, src = Object.keys(q).length === 1 && Object.hasOwn(SOURCES, q.b) ? SOURCES[q.b] : null;
   if (!src) return res.status(400).json({ error: 'unknown file' });
-  const get = (token) => fetch(`https://api.github.com/repos/${src.repo}/contents/${src.file}?ref=data`, {
+  const get = (token) => fetch(`https://api.github.com/repos/${REPO}/contents/${src.file}?ref=data`, {
     headers: { accept: 'application/vnd.github.raw', 'user-agent': 'xomarket-board', ...(token ? { authorization: `Bearer ${token}` } : {}) },
     signal: AbortSignal.timeout(6000),
   });

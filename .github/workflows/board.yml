@@ -1,0 +1,89 @@
+name: board
+# Refreshes every board's data and publishes it to the `data` branch as one force-pushed commit (the history never
+# grows; the site reads the files from there, so a data update never redeploys it):
+#   maco/days.json + maco/state.json    Markets, Convictions, Contests   (scripts/maco.mjs, at most every ~10 minutes)
+#   pulse/days.json + pulse/state.json  Pulse                            (scripts/pulse.mjs, every run)
+#   moves/feed.json                     the Big moves block              (scripts/moves.mjs, every run, after the two)
+# moves/state.json holds trades by profiles not yet checked for privacy, so it is never published: it lives in the
+# Actions cache, which only this repo's workflows can read.
+# GitHub's own schedule is unreliable (for a new repo it may not fire at all), so each run starts the next one,
+# 5 minutes after it began; the schedule, a push to main and api/nudge.js only restart the chain if it ever breaks.
+# Extra chains merge: the concurrency group keeps one run going and one waiting, and a waiting run that is replaced
+# never starts. A board whose build fails keeps its last published files; the others still publish.
+on:
+  schedule: [{ cron: '*/10 * * * *' }]
+  push: { branches: [main] }
+  workflow_dispatch:
+    inputs:
+      full: { description: 'Rebuild the Maco and Pulse windows from scratch (thousands of requests: better run at home)', type: boolean, default: false }
+permissions:
+  contents: write
+  actions: write
+concurrency: { group: board, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - run: echo "START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Restore the last published data
+        run: |
+          mkdir -p data
+          if git fetch --depth=1 origin data 2>/dev/null; then git archive FETCH_HEAD | tar -x -C data; fi
+          rm -f data/vercel.json
+          ls -R data
+      - name: Restore what Big moves remembers
+        uses: actions/cache/restore@v4
+        with: { path: data/moves/state.json, key: 'moves-${{ github.run_id }}', restore-keys: 'moves-' }
+      - name: Pulse
+        continue-on-error: true
+        run: node scripts/pulse.mjs
+        env:
+          FULL: ${{ inputs.full && '1' || '' }}
+      - name: Markets and convictions
+        continue-on-error: true
+        # every other run is enough (it always was every 10 minutes); a manual or FULL run always builds
+        run: |
+          age=$(node -e "try{const d=require('./data/maco/days.json');console.log(Math.round((Date.now()-d.updatedAt)/1000))}catch{console.log(1e9)}")
+          if [ -n "$FULL" ] || [ "${{ github.event_name }}" = "push" ] || [ "$age" -ge 540 ]; then node scripts/maco.mjs; else echo "built ${age}s ago, next run"; fi
+        env:
+          FULL: ${{ inputs.full && '1' || '' }}
+      - name: Big moves
+        continue-on-error: true
+        run: node scripts/moves.mjs
+      - name: Remember it for the next run
+        if: always() && hashFiles('data/moves/state.json') != ''
+        uses: actions/cache/save@v4
+        with: { path: data/moves/state.json, key: 'moves-${{ github.run_id }}' }
+      - name: Publish to the data branch
+        run: |
+          mkdir -p pub/maco pub/pulse pub/moves
+          for f in maco/days.json maco/state.json pulse/days.json pulse/state.json moves/feed.json; do
+            [ -f "data/$f" ] && cp "data/$f" "pub/$f"
+          done
+          cd pub
+          git init -q -b data
+          git config user.name "xomarket-board-bot"
+          git config user.email "actions@users.noreply.github.com"
+          # Vercel reads vercel.json from the branch it is about to deploy; this one tells it not to deploy data pushes
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git add -A
+          git commit -q -m "data: boards"
+          # GitHub now and then turns a push away for a moment: try again before failing the run
+          for i in 1 2 3; do
+            git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data && exit 0
+            echo "push failed (try $i), retrying"; sleep $((i * 15))
+          done
+          exit 1
+      - name: Start the next run
+        if: always()
+        run: |
+          left=$(( 300 - ($(date +%s) - START) ))
+          [ "$left" -gt 0 ] && sleep "$left"
+          curl -s -o /dev/null -w "dispatch: %{http_code}\n" -X POST \
+            -H "authorization: Bearer ${{ github.token }}" -H "accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/board.yml/dispatches" \
+            -d '{"ref":"main"}'

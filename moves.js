@@ -1,10 +1,10 @@
 // Big moves: the big stakes, sales and wins of the open board (Markets, Convictions or Pulse) over the last 7 days.
-// The data is big-moves' feed (AndriyShk/big-moves, branch `data`), read through /api/data?b=moves.
+// The data is moves/feed.json on this repo's `data` branch (scripts/moves.mjs), read through /api/data?b=moves.
 // The page tells this block which board is open with a global bmBoard() ("m" | "c" | "p" | null) and calls
 // BigMoves.render() when it switches. It borrows the page's own avatar(), VER, movePill() and noMotion().
 (() => {
   const REF_Q = "?r=andriy_shkinder";
-  const RAW = "https://raw.githubusercontent.com/AndriyShk/big-moves/data/feed.json";
+  const RAW = "https://raw.githubusercontent.com/AndriyShk/xomarket-board/data/moves/feed.json";
   const WEEK = 7 * 864e5, PAGE = 6, MORE = 10;
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const el = (id) => document.getElementById(id);
@@ -109,7 +109,7 @@
     const get = (u) => fetch(u, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
     const d = await get("/api/data?b=moves").catch(() => get(RAW)).catch(() => null);
     if (!d || !Array.isArray(d.moves)) return;
-    // the feed refreshes every ~5 minutes; older than 15 asks big-moves' workflow to run again
+    // the feed refreshes every ~5 minutes; older than 15 asks the board workflow to run again
     if (!local && Date.now() - d.updatedAt > 15 * 6e4) { if (!staleSince) { staleSince = Date.now(); fetch("/api/nudge?b=moves").catch(() => {}); } }
     else staleSince = 0;
     if (D && d.updatedAt <= D.updatedAt) return render();
