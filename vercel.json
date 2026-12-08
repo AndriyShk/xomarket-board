@@ -1,5 +1,4 @@
 {
-  "cleanUrls": true,
   "redirects": [
     {
       "source": "/",
@@ -14,6 +13,16 @@
     {
       "source": "/contest/:slug",
       "destination": "/contests/:slug",
+      "permanent": false
+    },
+    {
+      "source": "/index.html",
+      "destination": "/markets",
+      "permanent": false
+    },
+    {
+      "source": "/pulse.html",
+      "destination": "/pulse",
       "permanent": false
     }
   ],
@@ -33,6 +42,10 @@
     {
       "source": "/contests/:slug",
       "destination": "/index.html"
+    },
+    {
+      "source": "/pulse",
+      "destination": "/pulse.html"
     },
     {
       "source": "/pulse/contests/:slug",
