@@ -8,14 +8,14 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="XO Board: who's up on XO Market today?">
 <meta property="og:description" content="Markets, convictions, Pulse and contests on XO Market: who's up today, the race of the leaders, the big moves, and your rank.">
-<meta property="og:image" content="https://xomarket-board.vercel.app/og.png?v=2">
+<meta property="og:image" content="https://xomarket-board.vercel.app/og.png?v=3">
 <meta property="og:url" content="https://xomarket-board.vercel.app/markets">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="XO Board: who's up on XO Market today?">
 <meta name="twitter:description" content="Markets, convictions, Pulse and contests on XO Market: who's up today, the race of the leaders, the big moves, and your rank.">
-<meta name="twitter:image" content="https://xomarket-board.vercel.app/og.png?v=2">
+<meta name="twitter:image" content="https://xomarket-board.vercel.app/og.png?v=3">
 <meta name="theme-color" content="#f5f5f5">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><g transform='translate(32 33) scale(1.1) rotate(-10) translate(-32 -32)'><rect x='16' y='8' width='35' height='50' rx='6' fill='%23101114'/><rect x='13' y='6' width='35' height='50' rx='6' fill='%23ff87a6' stroke='%23101114' stroke-width='3'/><g class='eq' fill='%23101114'><rect x='19' y='33' width='5' height='13' rx='2.5'/><rect x='25.5' y='24' width='5' height='22' rx='2.5'/><rect x='32' y='29' width='5' height='17' rx='2.5'/><rect x='38.5' y='18' width='5' height='28' rx='2.5'/></g></g></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23ff87a6'/><g class='eq' fill='%23101114'><rect x='14' y='29' width='6' height='18' rx='3'/><rect x='24' y='19' width='6' height='28' rx='3'/><rect x='34' y='24' width='6' height='23' rx='3'/><rect x='44' y='13' width='6' height='34' rx='3'/></g></svg>">
 <link rel="stylesheet" href="/moves.css">
 <link rel="preload" href="/fonts/open-runde-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -65,13 +65,13 @@
   .bar { position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: 1px solid var(--line); }
   .bar .wrap { display: flex; align-items: center; gap: 12px; height: 56px; }
   .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 17px; letter-spacing: -.01em; text-decoration: none; }
-  .brand svg { width: 32px; height: 32px; flex: none; margin: -3px -2px -3px -4px; }
+  .brand svg { width: 28px; height: 28px; flex: none; }
   .views { flex: none; position: relative; }
   .bar .icon-btn { flex: none; }
   .views button { position: relative; z-index: 1; height: 30px; padding: 0 12px; font-size: 13px; }
   .views a { height: 30px; line-height: 30px; padding: 0 12px; font-size: 13px; }
   /* phones: a tighter bar so the name still fits beside the switch; only the narrowest screens drop it */
-  @media (max-width: 440px) { .bar .wrap { gap: 8px; } .brand { gap: 7px; font-size: 15.5px; } .brand svg { width: 30px; height: 30px; } .views button, .views a { padding: 0 9px; font-size: 12.5px; } }
+  @media (max-width: 440px) { .bar .wrap { gap: 8px; } .brand { gap: 7px; font-size: 15.5px; } .brand svg { width: 26px; height: 26px; } .views button, .views a { padding: 0 9px; font-size: 12.5px; } }
   /* four tabs: the logo alone up to 620px, then tighter; the emoji go before the words do */
   @media (max-width: 620px) { .brand .bt { display: none; } }
   @media (max-width: 480px) { .seg.views > * { padding: 0 7px; } }
@@ -591,7 +591,7 @@
   & .bar { position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: 1px solid var(--line); }
   & .bar .wrap { display: flex; align-items: center; gap: 12px; height: 56px; }
   & .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 17px; letter-spacing: -.01em; text-decoration: none; }
-  & .brand svg { width: 32px; height: 32px; flex: none; margin: -3px -2px -3px -4px; }
+  & .brand svg { width: 28px; height: 28px; flex: none; }
   & .views { flex: none; position: relative; }
   & .bar .icon-btn { flex: none; }
   & .views button { position: relative; z-index: 1; height: 30px; padding: 0 12px; font-size: 13px; }
@@ -600,7 +600,7 @@
   @media (max-width: 440px) {
     & .bar .wrap { gap: 8px; }
     & .brand { gap: 7px; font-size: 15.5px; }
-    & .brand svg { width: 30px; height: 30px; }
+    & .brand svg { width: 26px; height: 26px; }
     & .views button, & .views a { padding: 0 9px; font-size: 12.5px; }
   }
   /* four tabs: the logo alone up to 620px, then tighter; the emoji go before the words do */
@@ -1122,7 +1122,7 @@
 <header class="bar">
   <div class="wrap">
     <a class="brand" href="/markets" aria-label="XO Board home">
-      <svg viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(32 33) scale(1.1) rotate(-10) translate(-32 -32)"><rect x="16" y="8" width="35" height="50" rx="6" fill="#101114"/><rect x="13" y="6" width="35" height="50" rx="6" fill="#ff87a6" stroke="#101114" stroke-width="3"/><g class="eq" fill="#101114"><rect x="19" y="33" width="5" height="13" rx="2.5"/><rect x="25.5" y="24" width="5" height="22" rx="2.5"/><rect x="32" y="29" width="5" height="17" rx="2.5"/><rect x="38.5" y="18" width="5" height="28" rx="2.5"/></g></g></svg>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#ff87a6"/><g class="eq" fill="#101114"><rect x="14" y="29" width="6" height="18" rx="3"/><rect x="24" y="19" width="6" height="28" rx="3"/><rect x="34" y="24" width="6" height="23" rx="3"/><rect x="44" y="13" width="6" height="34" rx="3"/></g></svg>
       <span class="bt">XO Board</span>
     </a>
     <span class="sp"></span>
@@ -2692,11 +2692,8 @@ function cardBase() {
   c.fillStyle = V("--page"); c.fillRect(0, 0, W, H);
   c.fillStyle = V("--card"); rr(40, 40, W - 80, H - 80, 36); c.fill();
   c.strokeStyle = V("--line"); c.lineWidth = 2; rr(40, 40, W - 80, H - 80, 36); c.stroke();
-  c.save(); c.translate(112, 112); c.rotate(-10 * Math.PI / 180); c.translate(-112, -112); // the logo: a pink ticket, tilted
-  c.fillStyle = "#101114"; rr(99, 87, 31, 46, 6); c.fill();
-  c.fillStyle = "#ff87a6"; rr(96, 85, 31, 46, 6); c.fill(); c.strokeStyle = "#101114"; c.lineWidth = 3; rr(96, 85, 31, 46, 6); c.stroke();
-  c.fillStyle = "#101114"; for (const [x, y, h] of [[101, 110, 12], [107, 102, 20], [113, 106, 16], [119, 96, 26]]) { rr(x, y, 4.5, h, 2.2); c.fill(); }
-  c.restore();
+  c.fillStyle = "#ff87a6"; rr(84, 84, 56, 56, 14); c.fill(); // the logo: a pink rounded square with the board's bars
+  c.fillStyle = "#101114"; for (const [x, y, h] of [[96, 109, 16], [105, 100, 25], [114, 105, 20], [123, 95, 30]]) { rr(x, y, 5, h, 2.5); c.fill(); }
   c.fillStyle = ink; c.font = `700 30px ${F}`; c.fillText("XO Board", 156, 113);
   const contest = share.race && raceComp(), ev = contest && days.event;
   if (contest) { // the contest's name beside the site's: XO Board | ⚽ Hat-trick Hunters
@@ -4196,11 +4193,8 @@ function cardBase() {
   c.fillStyle = V("--page"); c.fillRect(0, 0, W, H);
   c.fillStyle = V("--card"); rr(40, 40, W - 80, H - 80, 36); c.fill();
   c.strokeStyle = V("--line"); c.lineWidth = 2; rr(40, 40, W - 80, H - 80, 36); c.stroke();
-  c.save(); c.translate(112, 112); c.rotate(-10 * Math.PI / 180); c.translate(-112, -112); // the logo: a pink ticket, tilted
-  c.fillStyle = "#101114"; rr(99, 87, 31, 46, 6); c.fill();
-  c.fillStyle = "#ff87a6"; rr(96, 85, 31, 46, 6); c.fill(); c.strokeStyle = "#101114"; c.lineWidth = 3; rr(96, 85, 31, 46, 6); c.stroke();
-  c.fillStyle = "#101114"; for (const [x, y, h] of [[101, 110, 12], [107, 102, 20], [113, 106, 16], [119, 96, 26]]) { rr(x, y, 4.5, h, 2.2); c.fill(); }
-  c.restore();
+  c.fillStyle = "#ff87a6"; rr(84, 84, 56, 56, 14); c.fill(); // the logo: a pink rounded square with the board's bars
+  c.fillStyle = "#101114"; for (const [x, y, h] of [[96, 109, 16], [105, 100, 25], [114, 105, 20], [123, 95, 30]]) { rr(x, y, 5, h, 2.5); c.fill(); }
   c.fillStyle = ink; c.font = `700 30px ${F}`; c.fillText("XO Board", 156, 113);
   const contest = share.race && raceComp(), ev = contest && days.event;
   if (contest) { // the contest's name beside the site's: Maco Board | ⚽ Hat-trick Hunters
