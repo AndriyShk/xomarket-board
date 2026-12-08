@@ -7,11 +7,17 @@ Live: https://xomarket-board.vercel.app
 
 ## Pages
 
-- `index.html` (`/`): Markets, Convictions and the list of every XO contest (`#convictions`, `#contest`, `#contest/<slug>`).
-- `pulse.html` (`/pulse`): Pulse's live round and daily board; a Pulse contest's board is `/pulse#contest/<slug>`.
-- `moves.js` + `moves.css`: the Big moves block both pages carry under their top 3.
+| address | page |
+| --- | --- |
+| `/markets` (`/` redirects here) | `index.html`: Markets |
+| `/convictions` | `index.html`: Convictions |
+| `/contests`, `/contests/<slug>` | `index.html`: every XO contest, and a markets/convictions contest's board |
+| `/pulse`, `/pulse/contests/<slug>` | `pulse.html`: Pulse's live round and daily board, and a Pulse contest's board |
 
-Both pages share the same top bar; Pulse is a link from `/` and Markets/Convictions/Contests are links from `/pulse`.
+The routes are rewrites in `vercel.json` (and the same in `dev.mjs`). Both pages share one top bar; switching
+between Markets, Convictions and Contests stays on the page, Pulse is a separate page. The hash addresses of earlier
+versions (`#convictions`, `#contest/<slug>`) still work. `moves.js` + `moves.css` are the Big moves block both pages
+carry under their top 3.
 
 ## Data
 

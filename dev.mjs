@@ -33,7 +33,10 @@ createServer(async (req, res) => {
     catch { return json(502, { error: "unavailable" }); }
   }
   let path = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
-  if (path === "/pulse") path = "/pulse.html";
+  // the same addresses as vercel.json
+  if (path === "/") { res.writeHead(307, { Location: "/markets" + url.search }).end(); return; }
+  if (/^\/(markets|convictions|contests(\/[\w-]+)?)\/?$/.test(path)) path = "/index.html";
+  else if (/^\/pulse(\/contests\/[\w-]+)?\/?$/.test(path)) path = "/pulse.html";
   const file = join(ROOT, path.endsWith("/") ? path + "index.html" : path);
   if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
   try {

@@ -9,7 +9,7 @@
 <meta property="og:title" content="XO Board: who's up on XO Market today?">
 <meta property="og:description" content="Markets, convictions, Pulse and contests on XO Market: who's up today, the race of the leaders, the big moves, and your rank.">
 <meta property="og:image" content="https://xomarket-board.vercel.app/og.png?v=1">
-<meta property="og:url" content="https://xomarket-board.vercel.app/">
+<meta property="og:url" content="https://xomarket-board.vercel.app/markets">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="XO Board: who's up on XO Market today?">
 <meta name="twitter:description" content="Markets, convictions, Pulse and contests on XO Market: who's up today, the race of the leaders, the big moves, and your rank.">
@@ -581,7 +581,7 @@
 
 <header class="bar">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="XO Board home">
+    <a class="brand" href="/markets" aria-label="XO Board home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#a293ff"/><g class="eq" fill="#fff"><rect x="14" y="29" width="6" height="18" rx="3"/><rect x="24" y="19" width="6" height="28" rx="3"/><rect x="34" y="24" width="6" height="23" rx="3"/><rect x="44" y="13" width="6" height="34" rx="3"/></g></svg>
       <span class="bt">XO Board</span>
     </a>
@@ -641,7 +641,7 @@
     <div class="card feat v-hub" id="h-feat" hidden></div>
 
     <div class="card intro v-comp" hidden>
-      <a class="back" href="#contest" id="c-back">← All contests</a>
+      <a class="back" href="/contests" id="c-back">← All contests</a>
       <div class="eyebrow">
         <span class="chip" id="c-scope"></span>
         <span class="chip up" id="c-phase"></span>
@@ -805,7 +805,7 @@
 const REF = "https://app.xo.market/?r=andriy_shkinder"; // every trade link opens XO, with the referral code
 const XO_API = "https://api-mainnet.xo.market/api";
 // the one data file. The indexer publishes it to the repo's `data` branch; the copy next to the page is the fallback
-const DATA_RAW = "https://raw.githubusercontent.com/AndriyShk/xomarket-board/data/maco/days.json", DATA_LOCAL = "data/maco.json";
+const DATA_RAW = "https://raw.githubusercontent.com/AndriyShk/xomarket-board/data/maco/days.json", DATA_LOCAL = "/data/maco.json";
 const PAGE = 50;
 const MIN_DECIDED = 3; // markets settled in a day needed for the win-rate tab
 const ROUND = 5 * 6e4;
@@ -1008,6 +1008,9 @@ function render() {
     movePill($("views"), '[aria-pressed="true"]');
   if (view === "hub") { if (!hubList().length) return setBoard("m"); return renderHub(); }
   if (view === "comp") {
+    // a Pulse contest's board is on /pulse
+    const pc = compSlug && hubList().find((x) => x.slug === compSlug);
+    if (pc && onPulse(pc)) return location.replace(`/pulse/contests/${compSlug}`);
     if (!days.event) return hubTried ? openContest(null, false) : undefined; // a contest link that isn't on the list (once XO's list is in)
     renderComp();
     raceKick();
@@ -1232,12 +1235,22 @@ const BOARDS = {
   c: { emoji: "👫", chip: "XO Convictions", noun: "convictions", word: "Convictions", lede: "Every day on XO Market's convictions: who locked in the most profit, who's racing ahead, and where you stand. Past days are in the leaderboard." },
   f: {}, // the contest: its own blocks, see the contest view
 };
-const HASHES = { c: "#convictions", f: "#contest" };
-if (location.hash === "#competition") history.replaceState(null, "", location.pathname + location.search + HASHES.f); // the old address: links already posted keep working
+// every board has its own address: /markets (also /), /convictions, /contests, /contests/<slug>; Pulse is /pulse
+const PATHS = { m: "/markets", c: "/convictions", f: "/contests" };
+const TITLES = { m: "Markets", c: "Convictions", f: "Contests" };
+// the hash addresses of earlier versions (#convictions, #contest, #contest/<slug>, #competition) keep working
+{
+  const h = location.hash, old = h === "#convictions" ? PATHS.c : h === "#contest" || h === "#competition" ? PATHS.f : /^#contest\/[\w-]+$/.test(h) ? "/contests/" + h.slice(9) : null;
+  if (old) history.replaceState(null, "", old + location.search);
+}
 // #contest is the list of contests, #contest/<slug> one contest's board
-const slugOf = (h) => { const m = /^#contest\/([\w-]+)$/.exec(h); return m ? m[1] : null; };
-let compSlug = slugOf(location.hash);
-let board = location.hash === HASHES.c ? "c" : location.hash === HASHES.f || compSlug ? "f" : "m", RAW = null;
+const slugOf = (p) => { const m = /^\/contests\/([\w-]+)\/?$/.exec(p); return m ? m[1] : null; };
+const boardOf = (p) => (/^\/convictions\/?$/.test(p) ? "c" : /^\/contests(\/|$)/.test(p) ? "f" : "m");
+let compSlug = slugOf(location.pathname);
+let board = boardOf(location.pathname), RAW = null;
+const setTitle = () => { document.title = `${TITLES[board]} · XO Board`; };
+setTitle();
+if (location.pathname === "/") history.replaceState(null, "", PATHS.m + location.search + location.hash);
 let view = board === "f" ? (compSlug ? "comp" : "hub") : "today";
 function showView() {
   root.dataset.view = view;
@@ -1251,13 +1264,14 @@ function boardData(dd) {
   const b = dd[board === "f" ? "m" : board] || { days: [], spark: {}, big: [] }; // the contest has its own blocks; the daily code keeps reading markets
   return { updatedAt: dd.updatedAt, today: dd.today, users: dd.users, markets: dd.markets || {}, days: b.days, todaySpark: b.spark, big: b.big || [], open: b.open, event: pickEvent(dd), hidden: 0 };
 }
-function setBoard(b) {
+function setBoard(b, push = true) {
   if (b === board || !BOARDS[b]) return;
   board = b; compSlug = null; view = b === "f" ? "hub" : "today"; compCache = null; race.played = false;
   $("wins-list").scrollTop = 0;
   showView();
   if (window.BigMoves) BigMoves.render();
-  history.replaceState(null, "", location.pathname + location.search + (HASHES[b] || ""));
+  history[push ? "pushState" : "replaceState"](null, "", PATHS[b] + location.search);
+  setTitle();
   for (const x of $("views").querySelectorAll("[data-board]")) x.setAttribute("aria-pressed", String(x.dataset.board === b));
   movePill($("views"), '[aria-pressed="true"]');
   if (!RAW) return;
@@ -1272,14 +1286,14 @@ function setBoard(b) {
   if (view === "comp") loadOfficial();
 }
 $("views").addEventListener("click", (e) => { const x = e.target.closest("[data-board]"); if (!x) return; if (x.dataset.board === "f" && board === "f") return openContest(null); setBoard(x.dataset.board); });
-for (const x of $("views").querySelectorAll("[data-board]")) x.setAttribute("aria-pressed", String(x.dataset.board === board)); // a #convictions or #competition link opens that board
+for (const x of $("views").querySelectorAll("[data-board]")) x.setAttribute("aria-pressed", String(x.dataset.board === board)); // a /convictions or /contests link opens that board
 // ---------- the contests list ----------
 // XO's contests on markets and convictions, live, upcoming and ended (XO's own `hubSection`). The indexer keeps the list
 // (`contests`) and a board for each contest it has followed (`events`); the page also reads the list straight from XO.
 const SITE_PRODUCTS = ["markets", "convictions", "pulse"];
 // a Pulse contest has its board on /pulse; everything else opens here
 const onPulse = (c) => { const p = c.products || []; return p.includes("pulse") && !p.some((x) => x === "markets" || x === "convictions"); };
-const hubHref = (c) => (onPulse(c) ? `/pulse#contest/${esc(c.slug)}` : `#contest/${esc(c.slug)}`);
+const hubHref = (c) => (onPulse(c) ? `/pulse/contests/${esc(c.slug)}` : `/contests/${esc(c.slug)}`);
 const hubSlug = (c) => (onPulse(c) ? "" : ` data-slug="${esc(c.slug)}"`);
 let XO_HUB = null, hubSec = null, hubTried = false;
 function hubList() {
@@ -1322,8 +1336,9 @@ const durText = (ms) => { const d = Math.round(ms / 864e5); return d >= 1 ? `${d
 function openContest(slug, push = true) {
   compSlug = slug; view = slug ? "comp" : "hub"; OFF = null; compCache = null; lastPhase = null; compShown = 25; race.played = false;
   if (board !== "f") { board = "f"; for (const x of $("views").querySelectorAll("[data-board]")) x.setAttribute("aria-pressed", String(x.dataset.board === "f")); }
-  const h = slug ? `#contest/${slug}` : "#contest";
-  if (location.hash !== h) history[push ? "pushState" : "replaceState"](null, "", location.pathname + location.search + h);
+  const h = slug ? `/contests/${slug}` : PATHS.f;
+  if (location.pathname !== h) history[push ? "pushState" : "replaceState"](null, "", h + location.search);
+  setTitle();
   showView();
   if (!RAW) return;
   days = boardData(RAW);
@@ -1333,9 +1348,9 @@ function openContest(slug, push = true) {
   window.scrollTo({ top: 0, behavior: noMotion() ? "auto" : "smooth" });
 }
 window.addEventListener("popstate", () => {
-  const h = location.hash, slug = slugOf(h);
-  if (slug || h === "#contest") return openContest(slug, false);
-  setBoard(h === HASHES.c ? "c" : "m");
+  const p = location.pathname, slug = slugOf(p), b = boardOf(p);
+  if (b === "f") return openContest(slug, false);
+  if (b !== board) setBoard(b, false);
 });
 function renderHub() {
   const list = hubList(), t = Date.now();
@@ -1442,7 +1457,7 @@ function offRows() {
   });
 }
 // CP and USDC written the way XO's contest page does: the coin, then the amount
-const coin = (k) => k === "cp" ? '<img class="coin" src="icons/cp.svg" alt="CP" title="CP" width="16" height="16">' : '<img class="coin" src="icons/usdc.png" alt="USDC" title="USDC" width="16" height="16">';
+const coin = (k) => k === "cp" ? '<img class="coin" src="/icons/cp.svg" alt="CP" title="CP" width="16" height="16">' : '<img class="coin" src="/icons/usdc.png" alt="USDC" title="USDC" width="16" height="16">';
 const amt = (k, text) => `<span class="amt">${coin(k)}${text}</span>`;
 const prizeOf = (b) => `${amt("usdc", b.usdc.toLocaleString("en-US") + " USDC")}${amt("cp", b.cp.toLocaleString("en-US") + " CP")}`;
 const prizeFor = (rank) => { const b = (offDetail().prizeBands || []).find((x) => rank >= x.rankFrom && rank <= x.rankTo); return b ? prizeOf(b) : ""; };
@@ -2120,7 +2135,7 @@ $("s-close").onclick = () => $("share").close();
 $("share").addEventListener("click", (e) => { if (e.target === $("share")) $("share").close(); });
 $("share").addEventListener("close", () => { stopClip(); share.race = false; });
 
-const shareUrl = () => `${location.origin}${location.pathname}?u=${encodeURIComponent(me.u)}${board === "c" ? "#convictions" : ""}`;
+const shareUrl = () => `${location.origin}${PATHS[board === "c" ? "c" : "m"]}?u=${encodeURIComponent(me.u)}`;
 const shareFile = () => (share.mode === "video" ? share.video : share.png);
 const saveFile = (f) => { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); };
 $("s-dl").onclick = () => { if (shareFile()) saveFile(shareFile()); };
