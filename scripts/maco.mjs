@@ -27,6 +27,9 @@ const WATCH_EVERY = 20 * 6e4;
 const SWEEP_EVERY = 6 * 36e5; // everyone known is re-read at least this often (limit-order fills leave no public trade)
 const SWEEP_MAX = 150; // …but no more than this many per run, oldest first
 const KINDS = { m: "onlyClob", c: "onlyConviction" }; // m: markets, c: convictions
+// a market maker or volume farm: in one day, on one board, settles in at least BOT_MARKETS markets, puts at least
+// BOT_STAKE through them and ends within BOT_EDGE of break-even (a swarm of fresh xouser accounts does exactly this)
+const BOT_MARKETS = 25, BOT_STAKE = 2000, BOT_EDGE = 0.001;
 const BOT_SALES = 150; // more sales than this in one day is a bot (XO has a swarm of market-making accounts): never ranked, never read again
 const isPulse = (slug) => /-\d+min-pulse-\d+$/.test(slug || ""); // onlyClob includes Pulse rounds: those have their own board
 
@@ -322,6 +325,13 @@ state.from = start;
 // ---------- 5. rank every day, per board ----------
 // row: [username, pnl, staked, positions settled, won, lost, best market, best market id]
 const today = dayKey(now), todayStart = Date.parse(today + "T00:00:00Z"), todaySpan = Math.max(now - todayStart, 1);
+for (const [k, s] of Object.entries(state.users)) {
+  if (s.p || s.bot) continue;
+  const g = {}; // day|board -> { markets, stake, pnl }
+  for (const [t, b, id, pnl, stake] of Object.values(s.ev)) { const x = (g[`${dayKey(t)}|${b}`] ??= { m: new Set(), stake: 0, pnl: 0 }); x.m.add(id); x.stake += stake; x.pnl += pnl; }
+  const hit = Object.entries(g).find(([, x]) => x.m.size >= BOT_MARKETS && x.stake >= BOT_STAKE && Math.abs(x.pnl) <= BOT_EDGE * x.stake);
+  if (hit) { s.bot = 1; s.ev = {}; s.chk = {}; s.seen = {}; console.log(`bot: ${k} (${hit[0]}: ${hit[1].m.size} markets, $${Math.round(hit[1].stake)} through, ${r2(hit[1].pnl)} PnL)`); }
+}
 const perDay = {}; // day -> board -> username -> marketId -> { pnl, stake, last }
 for (const s of Object.values(state.users)) {
   if (s.p || s.bot) continue;
