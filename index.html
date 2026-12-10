@@ -147,7 +147,10 @@
   .back:hover { color: var(--ink); }
   @media (max-width: 700px) {
     .hrow { grid-template-columns: 50px minmax(0,1fr) 16px; gap: 10px 12px; padding: 14px 14px; }
-    .hrow .hcol { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+    /* label on the left, the amounts stacked in one column beside it, Traders lined up with them */
+    .hrow .hcol { grid-column: 2; display: grid; grid-template-columns: 84px auto; justify-content: start; align-items: center; gap: 4px 8px; }
+    .hrow .hcol > :not(small) { grid-column: 2; }
+    .hrow .hcol .amt + .amt { margin-left: 0; }
     .hthumbs > :nth-child(n+3) { display: none; }
     .hrow .hcol small { margin: 0; }
     .hrow .hcol .amt { font-size: 13px; }
@@ -694,7 +697,9 @@
   & .back:hover { color: var(--ink); }
   @media (max-width: 700px) {
     & .hrow { grid-template-columns: 50px minmax(0,1fr) 16px; gap: 10px 12px; padding: 14px 14px; }
-    & .hrow .hcol { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+    & .hrow .hcol { grid-column: 2; display: grid; grid-template-columns: 84px auto; justify-content: start; align-items: center; gap: 4px 8px; }
+    & .hrow .hcol > :not(small) { grid-column: 2; }
+    & .hrow .hcol .amt + .amt { margin-left: 0; }
     & .hthumbs > :nth-child(n+3) { display: none; }
     & .hrow .hcol small { margin: 0; }
     & .hrow .hcol .amt { font-size: 13px; }
