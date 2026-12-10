@@ -183,6 +183,7 @@
   .amt { white-space: nowrap; }
   .amt + .amt { margin-left: .6em; }
   #c-prizes .amt + .amt { margin-left: 0; } /* there a plus sits between them */
+  .hcol .amt + .amt { margin-left: 0; } /* prize pool lines stack, no gap */
   .place.p1 { background: #C7B583; color: #3A331F; box-shadow: inset 0 0 0 1.5px #867852; }
   .place.p2 { background: #B7BABE; color: #2C2E30; box-shadow: inset 0 0 0 1.5px #75787C; }
   .place.p3 { background: #B4967D; color: #3A2E22; box-shadow: inset 0 0 0 1.5px #6E5A49; }
@@ -1116,6 +1117,7 @@
   & .coin { width: 1.1em; height: 1.1em; vertical-align: -.2em; margin-right: .3em; flex: none; }
   & .amt { white-space: nowrap; }
   & .amt + .amt { margin-left: .6em; }
+  & .hcol .amt + .amt { margin-left: 0; }
   & #p-c-prizes .amt + .amt { margin-left: 0; }
   /* there a plus sits between them */
   /* the emoji in front of a page title: tilted, with a slow nod */
