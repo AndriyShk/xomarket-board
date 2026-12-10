@@ -71,12 +71,20 @@
   .views a { height: 30px; line-height: 30px; padding: 0 12px; font-size: 13px; }
   /* phones: a tighter bar so the name still fits beside the switch; only the narrowest screens drop it */
   @media (max-width: 440px) { .bar .wrap { gap: 8px; } .brand { gap: 7px; font-size: 15.5px; } .brand svg { width: 26px; height: 26px; } .views button, .views a { padding: 0 9px; font-size: 12.5px; } }
-  /* four tabs: the logo alone up to 620px, then tighter; the emoji go before the words do */
+  /* four tabs: the logo alone up to 620px, then tighter */
   @media (max-width: 620px) { .brand .bt { display: none; } }
   @media (max-width: 480px) { .seg.views > * { padding: 0 7px; } }
-  @media (max-width: 440px) { .views .v-emoji { display: none; } }
-  @media (max-width: 400px) { .bar .wrap { padding: 0 12px; gap: 8px; } .seg.views > * { padding: 0 6px; } }
-  @media (max-width: 350px) { .seg.views > * { padding: 0 5px; font-size: 12px; } .bar .brand { display: none; } .bar .sp { display: none; } .bar .views { margin-right: auto; } }
+  /* phones: the four tabs, emoji and all, get a full-width row of their own under the logo and theme switch */
+  @media (max-width: 440px) {
+    .bar .wrap { flex-wrap: wrap; height: auto; padding-top: 8px; padding-bottom: 8px; row-gap: 8px; }
+    .brand .bt { display: inline; }
+    .bar .views { order: 3; flex: 1 0 100%; display: flex; }
+    .seg.views > button { flex: 1 1 auto; padding: 0 4px; }
+    section, #app-p section { scroll-margin-top: 112px; }
+  }
+  @media (max-width: 400px) { .bar .wrap { padding-left: 12px; padding-right: 12px; } }
+  /* the narrowest phones: the words stay, the emoji go */
+  @media (max-width: 350px) { .views .v-emoji { display: none; } }
   button.chip { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; }
   button.chip:hover { filter: brightness(.96); }
   .c-meter i { background: var(--up); }

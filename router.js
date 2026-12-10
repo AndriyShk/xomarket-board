@@ -68,6 +68,8 @@
   }, true);
 
   window.addEventListener("popstate", () => route(location.pathname));
+  // the tab widths follow the screen (a full-width row on phones), so the highlight follows them on any app
+  window.addEventListener("resize", () => movePill($("views"), '[aria-pressed="true"]'));
 
   // first paint
   if (/^#contest\/[\w-]+$/.test(location.hash) && location.pathname.startsWith("/pulse")) history.replaceState(null, "", "/pulse/contests/" + location.hash.slice(9) + location.search);
