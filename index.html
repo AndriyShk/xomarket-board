@@ -517,6 +517,7 @@
     .board-head #board-period { order: 3; flex-basis: 100%; }
     /* the three chips above the headline stay on one line */
     .eyebrow { flex-wrap: nowrap; gap: 5px; }
+    .eyebrow.cats { flex-wrap: wrap; }
     .chip { padding: 0 8px; font-size: 11.5px; }
     .chip .long { display: none; }
     /* race controls on one line */
@@ -1145,9 +1146,7 @@
 <main class="wrap">
   <section class="hero">
     <div class="card intro v-today">
-      <div class="eyebrow">
-        <span class="chip" id="b-chip">XO Markets</span>
-      </div>
+      <div class="eyebrow cats" id="b-chip"><span class="chip sk">Sports · 000</span></div>
       <h1 id="b-title"><span class="h-emoji" aria-hidden="true">📊</span>Who's <em>up</em> on markets?</h1>
       <p class="lede" id="b-lede"></p>
       <div class="today">
@@ -1755,7 +1754,10 @@ function render() {
   $("race-title").textContent = "Today's race";
   $("race-sub").textContent = "Profit the leaders locked in today, sale by sale and payout by payout. Drag across the chart to rewind.";
   const B = BOARDS[board];
-  $("b-chip").textContent = `${B.chip} · ${(days.open || 0).toLocaleString("en-US")} open`; // open right now, so not among today's totals
+  // what's open right now, by XO's category (so not among today's totals)
+  $("b-chip").innerHTML = days.cats.length
+    ? days.cats.map(([k, n]) => { const [e, w] = CATS[k] || ["✨", k[0] + k.slice(1).toLowerCase()]; return `<span class="chip" title="${n.toLocaleString("en-US")} open in ${esc(w)}">${e} ${esc(w)} · ${n.toLocaleString("en-US")}</span>`; }).join("")
+    : `<span class="chip">${(days.open || 0).toLocaleString("en-US")} open</span>`;
   $("b-title").innerHTML = `<span class="h-emoji" aria-hidden="true">${B.emoji}</span>Who's <em>up</em> on ${B.noun}?`;
   $("b-lede").textContent = B.lede;
   renderWins();
@@ -1972,6 +1974,7 @@ const BOARDS = {
 // every board has its own address: /markets (also /), /convictions, /contests, /contests/<slug>; Pulse is /pulse
 const PATHS = { m: "/markets", c: "/convictions", f: "/contests" };
 const TITLES = { m: "Markets", c: "Convictions", f: "Contests" };
+const CATS = { SPORTS: ["⚽️", "Sports"], CRYPTO: ["🪙", "Crypto"], POLITICS: ["🏛️", "Politics"], FINANCE: ["📈", "Finance"], TECH: ["💻", "Tech"], NEWS: ["📰", "News"], CULTURE: ["🎭", "Culture"], LEGAL: ["⚖️", "Legal"], MENTIONS: ["💬", "Mentions"], DEBATE: ["🗣️", "Debate"], OTHER: ["✨", "Other"] };
 // the hash addresses of earlier versions (#convictions, #contest, #contest/<slug>, #competition) keep working
 {
   const h = location.hash, old = location.pathname.startsWith("/pulse") ? null : h === "#convictions" ? PATHS.c : h === "#contest" || h === "#competition" ? PATHS.f : /^#contest\/[\w-]+$/.test(h) ? "/contests/" + h.slice(9) : null;
@@ -1996,7 +1999,7 @@ function showView() {
 if (view !== "today") showView(); // a contest link shows the contest's blocks straight away, not the daily ones first
 function boardData(dd) {
   const b = dd[board === "f" ? "m" : board] || { days: [], spark: {}, big: [] }; // the contest has its own blocks; the daily code keeps reading markets
-  return { updatedAt: dd.updatedAt, today: dd.today, users: dd.users, markets: dd.markets || {}, days: b.days, todaySpark: b.spark, big: b.big || [], open: b.open, event: pickEvent(dd), hidden: 0 };
+  return { updatedAt: dd.updatedAt, today: dd.today, users: dd.users, markets: dd.markets || {}, days: b.days, todaySpark: b.spark, big: b.big || [], open: b.open, cats: b.cats || [], event: pickEvent(dd), hidden: 0 };
 }
 function setBoard(b, push = true) {
   if (b === board || !BOARDS[b]) return;

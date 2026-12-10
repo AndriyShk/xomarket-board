@@ -381,6 +381,12 @@ for (const k of ["m", "c"]) {
     spark,
     big: big.filter((b) => b[2] > 0).slice(0, 30), // today's biggest single wins: [username, marketId, pnl, when]
     open: [...listed.values()].filter((m) => m.k === k && m.status === "ACTIVE").length,
+    // the open ones by XO's top category, biggest first: [["SPORTS", 1020], ["POLITICS", 21], ...]
+    cats: Object.entries([...listed.values()].filter((m) => m.k === k && m.status === "ACTIVE").reduce((a, m) => {
+      const c = (m.categoryPath && m.categoryPath[0] && m.categoryPath[0].name) || "OTHER";
+      a[c] = (a[c] || 0) + 1;
+      return a;
+    }, {})).sort((a, b) => b[1] - a[1]),
   };
   for (const x of out[k].days) for (const r of x.rows) { names.add(r[0]); marketsShown.add(r[7]); }
   for (const b of out[k].big) { names.add(b[0]); marketsShown.add(b[1]); }
