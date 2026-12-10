@@ -131,6 +131,8 @@
   .hmeta .live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--pos); margin-right: 6px; vertical-align: 1px; }
   .hname { display: block; font-size: 17px; font-weight: 700; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hsub { display: block; font-size: 12.5px; color: var(--ink-3); }
+  .hstats { display: contents; }
+  .hsub-n { display: none; } /* phones: the traders join the line under the name */
   .hcol { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
   .hcol small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
   .hcol .amt { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 700; font-size: 14px; }
@@ -146,16 +148,17 @@
   .back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
   .back:hover { color: var(--ink); }
   @media (max-width: 700px) {
-    .hrow { grid-template-columns: 50px minmax(0,1fr) 16px; gap: 10px 12px; padding: 14px 14px; }
-    /* label on the left, the amounts stacked in one column beside it, Traders lined up with them */
-    .hrow .hcol { grid-column: 2; display: grid; grid-template-columns: 84px auto; justify-content: start; align-items: center; gap: 4px 8px; }
-    .hrow .hcol > :not(small) { grid-column: 2; }
-    .hrow .hcol .amt + .amt { margin-left: 0; }
-    .hthumbs > :nth-child(n+3) { display: none; }
-    .hrow .hcol small { margin: 0; }
-    .hrow .hcol .amt { font-size: 13px; }
-    .hrow .hgo { grid-column: 3; grid-row: 1; }
-    .hthumbs > * { width: 28px; height: 28px; }
+    /* phones: one picture, the name, and the prizes and traders as a row of chips under it */
+    .hrow { grid-template-columns: 44px minmax(0,1fr) 16px; align-items: start; gap: 10px 12px; padding: 14px; }
+    .hthumbs > :nth-child(n+2) { display: none; }
+    .hthumbs > * { width: 44px; height: 44px; border-radius: 12px; border: 0; }
+    .hrow .hstats { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; }
+    .hrow .hcol { display: contents; }
+    .hrow .hcol small { display: none; }
+    .hrow .hcol .amt { display: inline-flex; align-items: center; height: 26px; padding: 0 9px; margin: 0; border-radius: 8px; background: var(--control); font-size: 12.5px; font-weight: 700; }
+    .hrow .hcol:has(b.n) { display: none; }
+    .hsub-n { display: inline; }
+    .hrow .hgo { grid-column: 3; grid-row: 1; align-self: center; }
   }
   .win .when { font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
   /* the contest's rules, from XO */
@@ -676,6 +679,8 @@
   & .hmeta .live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--pos); margin-right: 6px; vertical-align: 1px; }
   & .hname { display: block; font-size: 17px; font-weight: 700; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .hsub { display: block; font-size: 12.5px; color: var(--ink-3); }
+  & .hstats { display: contents; }
+  & .hsub-n { display: none; }
   & .hcol { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
   & .hcol small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
   & .hcol .amt { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 700; font-size: 14px; }
@@ -692,15 +697,16 @@
   & .back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
   & .back:hover { color: var(--ink); }
   @media (max-width: 700px) {
-    & .hrow { grid-template-columns: 50px minmax(0,1fr) 16px; gap: 10px 12px; padding: 14px 14px; }
-    & .hrow .hcol { grid-column: 2; display: grid; grid-template-columns: 84px auto; justify-content: start; align-items: center; gap: 4px 8px; }
-    & .hrow .hcol > :not(small) { grid-column: 2; }
-    & .hrow .hcol .amt + .amt { margin-left: 0; }
-    & .hthumbs > :nth-child(n+3) { display: none; }
-    & .hrow .hcol small { margin: 0; }
-    & .hrow .hcol .amt { font-size: 13px; }
-    & .hrow .hgo { grid-column: 3; grid-row: 1; }
-    & .hthumbs > * { width: 28px; height: 28px; }
+    & .hrow { grid-template-columns: 44px minmax(0,1fr) 16px; align-items: start; gap: 10px 12px; padding: 14px; }
+    & .hthumbs > :nth-child(n+2) { display: none; }
+    & .hthumbs > * { width: 44px; height: 44px; border-radius: 12px; border: 0; }
+    & .hrow .hstats { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; }
+    & .hrow .hcol { display: contents; }
+    & .hrow .hcol small { display: none; }
+    & .hrow .hcol .amt { display: inline-flex; align-items: center; height: 26px; padding: 0 9px; margin: 0; border-radius: 8px; background: var(--control); font-size: 12.5px; font-weight: 700; }
+    & .hrow .hcol:has(b.n) { display: none; }
+    & .hsub-n { display: inline; }
+    & .hrow .hgo { grid-column: 3; grid-row: 1; align-self: center; }
   }
   /* the contest's rules, from XO */
   & .rules-card { margin-top: 16px; padding: 16px 20px; }
@@ -2117,9 +2123,9 @@ function renderHub() {
   const sub = (c) => [`Ranked by ${objWord(c.objective)}`, ...scopeWords(c.scopePath)].join(" · ");
   $("h-list").innerHTML = rows.length ? rows.map((c) => `<a class="hrow" href="${hubHref(c)}"${hubSlug(c)}>
       <span class="hthumbs">${thumbs(c)}</span>
-      <span style="min-width:0"><span class="hmeta">${when(c)}</span><span class="hname">${esc(c.name)}</span><span class="hsub">${esc(sub(c))}</span></span>
-      <span class="hcol"><small>Prize pool</small>${c.budgetCp != null ? amt("cp", c.budgetCp.toLocaleString("en-US") + " CP") : ""}${c.budgetUsdc != null ? amt("usdc", c.budgetUsdc.toLocaleString("en-US") + " USDC") : ""}</span>
-      <span class="hcol"><small>Traders</small><b class="n num">${(c.participantCount || 0).toLocaleString("en-US")}</b></span>
+      <span style="min-width:0"><span class="hmeta">${when(c)}</span><span class="hname">${esc(c.name)}</span><span class="hsub">${esc(sub(c))}<span class="hsub-n"> · ${(c.participantCount || 0).toLocaleString("en-US")} traders</span></span></span>
+      <span class="hstats"><span class="hcol"><small>Prize pool</small>${c.budgetCp != null ? amt("cp", c.budgetCp.toLocaleString("en-US") + " CP") : ""}${c.budgetUsdc != null ? amt("usdc", c.budgetUsdc.toLocaleString("en-US") + " USDC") : ""}</span>
+      <span class="hcol"><small>Traders</small><b class="n num">${(c.participantCount || 0).toLocaleString("en-US")}</b></span></span>
       <span class="hgo" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span></a>`).join("")
     : `<div class="empty"><b>No ${hubSec} contests</b>${hubSec === "ended" ? "Finished contests show up here." : "New contests appear here when XO opens them."}${hubSec !== "ended" && by.ended.length ? `<div style="margin-top:14px"><button class="btn" data-go-sec="ended">See past results</button></div>` : ""}</div>`;
 }
@@ -3593,9 +3599,9 @@ function renderHub() {
   const sub = (c) => [`Ranked by ${objWord(c.objective)}`, ...scopeWords(c.scopePath)].join(" · ");
   $("h-list").innerHTML = rows.length ? rows.map((c) => `<a class="hrow" href="#contest/${esc(c.slug)}" data-slug="${esc(c.slug)}">
       <span class="hthumbs">${thumbs(c)}</span>
-      <span style="min-width:0"><span class="hmeta">${when(c)}</span><span class="hname">${esc(c.name)}</span><span class="hsub">${esc(sub(c))}</span></span>
-      <span class="hcol"><small>Prize pool</small>${c.budgetCp != null ? amt("cp", c.budgetCp.toLocaleString("en-US") + " CP") : ""}${c.budgetUsdc != null ? amt("usdc", c.budgetUsdc.toLocaleString("en-US") + " USDC") : ""}</span>
-      <span class="hcol"><small>Traders</small><b class="n num">${(c.participantCount || 0).toLocaleString("en-US")}</b></span>
+      <span style="min-width:0"><span class="hmeta">${when(c)}</span><span class="hname">${esc(c.name)}</span><span class="hsub">${esc(sub(c))}<span class="hsub-n"> · ${(c.participantCount || 0).toLocaleString("en-US")} traders</span></span></span>
+      <span class="hstats"><span class="hcol"><small>Prize pool</small>${c.budgetCp != null ? amt("cp", c.budgetCp.toLocaleString("en-US") + " CP") : ""}${c.budgetUsdc != null ? amt("usdc", c.budgetUsdc.toLocaleString("en-US") + " USDC") : ""}</span>
+      <span class="hcol"><small>Traders</small><b class="n num">${(c.participantCount || 0).toLocaleString("en-US")}</b></span></span>
       <span class="hgo" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span></a>`).join("")
     : `<div class="empty"><b>No ${hubSec} contests</b>${hubSec === "ended" ? "Finished contests show up here." : "New contests appear here when XO opens them."}${hubSec !== "ended" && by.ended.length ? `<div style="margin-top:14px"><button class="btn" data-go-sec="ended">See past results</button></div>` : ""}</div>`;
 }
