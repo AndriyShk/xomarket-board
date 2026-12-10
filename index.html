@@ -205,6 +205,14 @@
   .intro { padding: 24px; display: flex; flex-direction: column; gap: 12px; }
   .intro .today { margin-top: auto; } /* the text sits together at the top, the numbers at the bottom */
   .eyebrow { display: flex; flex-wrap: wrap; gap: 6px; }
+  /* the open markets by category: one line that runs right to left like a news ticker, paused under the pointer */
+  .hero > * { min-width: 0; } /* the ticker is wider than the card: it must not stretch it */
+  .eyebrow.cats { display: block; min-width: 0; max-width: 100%; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent); }
+  .tick-track { display: flex; width: max-content; animation: ticker var(--tick-dur, 30s) linear infinite; }
+  .tick-set { display: flex; gap: 6px; padding-right: 6px; flex: none; }
+  .eyebrow.cats:hover .tick-track { animation-play-state: paused; }
+  @keyframes ticker { to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .tick-track { animation: none; } .tick-set + .tick-set { display: none; } .eyebrow.cats { overflow-x: auto; scrollbar-width: none; } }
   .chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 8px; font-size: 12px; font-weight: 600; background: var(--control); color: var(--ink-2); white-space: nowrap; }
   .chip.up { background: var(--up-soft); color: var(--up-text); }
   .chip.down { background: var(--down-soft); color: var(--down-text); }
@@ -517,7 +525,6 @@
     .board-head #board-period { order: 3; flex-basis: 100%; }
     /* the three chips above the headline stay on one line */
     .eyebrow { flex-wrap: nowrap; gap: 5px; }
-    .eyebrow.cats { flex-wrap: wrap; }
     .chip { padding: 0 8px; font-size: 11.5px; }
     .chip .long { display: none; }
     /* race controls on one line */
@@ -1146,7 +1153,7 @@
 <main class="wrap">
   <section class="hero">
     <div class="card intro v-today">
-      <div class="eyebrow cats" id="b-chip"><span class="chip sk">Sports · 000</span></div>
+      <div class="eyebrow cats" id="b-chip"><div class="tick-track"><span class="tick-set"><span class="chip sk">Sports · 000</span></span></div></div>
       <h1 id="b-title"><span class="h-emoji" aria-hidden="true">📊</span>Who's <em>up</em> on markets?</h1>
       <p class="lede" id="b-lede"></p>
       <div class="today">
@@ -1755,9 +1762,9 @@ function render() {
   $("race-sub").textContent = "Profit the leaders locked in today, sale by sale and payout by payout. Drag across the chart to rewind.";
   const B = BOARDS[board];
   // what's open right now, by XO's category (so not among today's totals)
-  $("b-chip").innerHTML = days.cats.length
+  tickCats(days.cats.length
     ? days.cats.map(([k, n]) => { const [e, w] = CATS[k] || ["✨", k[0] + k.slice(1).toLowerCase()]; return `<span class="chip" title="${n.toLocaleString("en-US")} open in ${esc(w)}">${e} ${esc(w)} · ${n.toLocaleString("en-US")}</span>`; }).join("")
-    : `<span class="chip">${(days.open || 0).toLocaleString("en-US")} open</span>`;
+    : `<span class="chip">${(days.open || 0).toLocaleString("en-US")} open</span>`, !days.cats.length);
   $("b-title").innerHTML = `<span class="h-emoji" aria-hidden="true">${B.emoji}</span>Who's <em>up</em> on ${B.noun}?`;
   $("b-lede").textContent = B.lede;
   renderWins();
@@ -1974,6 +1981,21 @@ const BOARDS = {
 // every board has its own address: /markets (also /), /convictions, /contests, /contests/<slug>; Pulse is /pulse
 const PATHS = { m: "/markets", c: "/convictions", f: "/contests" };
 const TITLES = { m: "Markets", c: "Convictions", f: "Contests" };
+// the category ticker: two identical sets side by side scroll left by one set's width and start over, seamlessly.
+// Each set repeats the chips until it is wider than the card, so there is never a gap; rebuilt only when the
+// numbers change (rebuilding restarts the scroll) or the card's width does.
+let tickHTML = "", tickW = 0;
+function tickCats(html, still) {
+  const box = $("b-chip");
+  if (html === tickHTML && box.clientWidth === tickW) return;
+  tickHTML = html; tickW = box.clientWidth;
+  if (still) return void (box.innerHTML = `<div class="tick-track" style="animation:none"><span class="tick-set">${html}</span></div>`); // before the categories are in
+  box.innerHTML = `<div class="tick-track"><span class="tick-set">${html}</span></div>`;
+  const one = box.querySelector(".tick-set").scrollWidth || 1;
+  const set = html.repeat(Math.max(1, Math.ceil(tickW / one)));
+  box.innerHTML = `<div class="tick-track" style="--tick-dur:${Math.round((one * Math.max(1, Math.ceil(tickW / one))) / 35)}s"><span class="tick-set">${set}</span><span class="tick-set" aria-hidden="true">${set}</span></div>`;
+}
+addEventListener("resize", () => { if (tickHTML && $("b-chip").clientWidth && $("b-chip").clientWidth !== tickW) tickCats(tickHTML, !days.cats.length); });
 const CATS = { SPORTS: ["⚽️", "Sports"], CRYPTO: ["🪙", "Crypto"], POLITICS: ["🏛️", "Politics"], FINANCE: ["📈", "Finance"], TECH: ["💻", "Tech"], NEWS: ["📰", "News"], CULTURE: ["🎭", "Culture"], LEGAL: ["⚖️", "Legal"], MENTIONS: ["💬", "Mentions"], DEBATE: ["🗣️", "Debate"], SCIENCE: ["🔬", "Science"], SOCIAL: ["👥", "Social"], TRENDING: ["🔥", "Trending"], WEATHER: ["🌦️", "Weather"], WEB3: ["🌐", "Web3"], PULSE: ["⚡", "Pulse"], OTHER: ["✨", "Other"] };
 // the hash addresses of earlier versions (#convictions, #contest, #contest/<slug>, #competition) keep working
 {
