@@ -148,10 +148,9 @@
   .back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
   .back:hover { color: var(--ink); }
   @media (max-width: 700px) {
-    /* phones: one picture, the name, and the prizes and traders as a row of chips under it */
-    .hrow { grid-template-columns: 44px minmax(0,1fr) 16px; align-items: start; gap: 10px 12px; padding: 14px; }
-    .hthumbs > :nth-child(n+2) { display: none; }
-    .hthumbs > * { width: 44px; height: 44px; border-radius: 12px; border: 0; }
+    /* phones: the pictures, the name, and the prizes and traders as a row of chips under it */
+    .hrow { grid-template-columns: 56px minmax(0,1fr) 16px; align-items: start; gap: 10px 12px; padding: 14px; }
+    .hthumbs > :nth-child(n+3) { display: none; }
     .hrow .hstats { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; }
     .hrow .hcol { display: contents; }
     .hrow .hcol small { display: none; }
@@ -697,9 +696,8 @@
   & .back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
   & .back:hover { color: var(--ink); }
   @media (max-width: 700px) {
-    & .hrow { grid-template-columns: 44px minmax(0,1fr) 16px; align-items: start; gap: 10px 12px; padding: 14px; }
-    & .hthumbs > :nth-child(n+2) { display: none; }
-    & .hthumbs > * { width: 44px; height: 44px; border-radius: 12px; border: 0; }
+    & .hrow { grid-template-columns: 56px minmax(0,1fr) 16px; align-items: start; gap: 10px 12px; padding: 14px; }
+    & .hthumbs > :nth-child(n+3) { display: none; }
     & .hrow .hstats { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; }
     & .hrow .hcol { display: contents; }
     & .hrow .hcol small { display: none; }
