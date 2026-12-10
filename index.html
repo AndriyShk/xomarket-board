@@ -120,7 +120,8 @@
   .hrow { display: grid; grid-template-columns: 68px minmax(0,1fr) 150px 90px 20px; align-items: center; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--line-soft); text-decoration: none; color: inherit; cursor: pointer; transition: background .12s; }
   .hrow:last-child { border-bottom: 0; }
   .hrow:hover { background: var(--control); }
-  .hthumbs { display: flex; align-items: center; }
+  .hthumbs { display: flex; align-items: center; width: 56px; } /* two overlapping pictures wide */
+  .hthumbs > :only-child { width: 44px; height: 44px; border-radius: 12px; font-size: 20px; margin: 0 auto; } /* a lone picture (Pulse's ₿) fills the room two would take */
   .hthumbs > * { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; background: var(--control); border: 2px solid var(--card); flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--ink-2); }
   .hthumbs > * + * { margin-left: -12px; }
   .hthumbs .ic { font-size: 18px; }
@@ -667,7 +668,8 @@
   & .hrow { display: grid; grid-template-columns: 68px minmax(0,1fr) 150px 90px 20px; align-items: center; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--line-soft); text-decoration: none; color: inherit; cursor: pointer; transition: background .12s; }
   & .hrow:last-child { border-bottom: 0; }
   & .hrow:hover { background: var(--control); }
-  & .hthumbs { display: flex; align-items: center; }
+  & .hthumbs { display: flex; align-items: center; width: 56px; }
+  & .hthumbs > :only-child { width: 44px; height: 44px; border-radius: 12px; font-size: 20px; margin: 0 auto; }
   & .hthumbs > * { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; background: var(--control); border: 2px solid var(--card); flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--ink-2); }
   & .hthumbs > * + * { margin-left: -12px; }
   & .hthumbs .ic { font-size: 18px; }
