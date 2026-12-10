@@ -1974,7 +1974,7 @@ const BOARDS = {
 // every board has its own address: /markets (also /), /convictions, /contests, /contests/<slug>; Pulse is /pulse
 const PATHS = { m: "/markets", c: "/convictions", f: "/contests" };
 const TITLES = { m: "Markets", c: "Convictions", f: "Contests" };
-const CATS = { SPORTS: ["⚽️", "Sports"], CRYPTO: ["🪙", "Crypto"], POLITICS: ["🏛️", "Politics"], FINANCE: ["📈", "Finance"], TECH: ["💻", "Tech"], NEWS: ["📰", "News"], CULTURE: ["🎭", "Culture"], LEGAL: ["⚖️", "Legal"], MENTIONS: ["💬", "Mentions"], DEBATE: ["🗣️", "Debate"], OTHER: ["✨", "Other"] };
+const CATS = { SPORTS: ["⚽️", "Sports"], CRYPTO: ["🪙", "Crypto"], POLITICS: ["🏛️", "Politics"], FINANCE: ["📈", "Finance"], TECH: ["💻", "Tech"], NEWS: ["📰", "News"], CULTURE: ["🎭", "Culture"], LEGAL: ["⚖️", "Legal"], MENTIONS: ["💬", "Mentions"], DEBATE: ["🗣️", "Debate"], SCIENCE: ["🔬", "Science"], SOCIAL: ["👥", "Social"], TRENDING: ["🔥", "Trending"], WEATHER: ["🌦️", "Weather"], WEB3: ["🌐", "Web3"], PULSE: ["⚡", "Pulse"], OTHER: ["✨", "Other"] };
 // the hash addresses of earlier versions (#convictions, #contest, #contest/<slug>, #competition) keep working
 {
   const h = location.hash, old = location.pathname.startsWith("/pulse") ? null : h === "#convictions" ? PATHS.c : h === "#contest" || h === "#competition" ? PATHS.f : /^#contest\/[\w-]+$/.test(h) ? "/contests/" + h.slice(9) : null;
