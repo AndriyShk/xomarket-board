@@ -472,8 +472,9 @@ async function trackContest(c) {
     const media = e.media || [], pic = (media.find((m) => m.role === "icon") || media[0] || {}).url || null;
     state.contestEvents[id] = { at: now, s: e.slug, t: e.title, l: (e.description || "").split(" · ")[0], k: kick || null, i: pic };
   }
-  const matches = Object.keys(events).map((id) => [id, state.contestEvents[id]]).filter(([, e]) => e && e.k && now < e.k + 3 * 36e5)
-    .map(([id, e]) => [e.s, e.t, e.l, e.k, e.k + 3 * 36e5, e.i || events[id] || null]);
+  // XO splits a match into parts (Moneyline, Totals, Spreads…), each with its own event id but the match's slug: one row per slug
+  const matches = [...new Map(Object.keys(events).map((id) => [id, state.contestEvents[id]]).filter(([, e]) => e && e.k && now < e.k + 3 * 36e5)
+    .map(([id, e]) => [e.s, [e.s, e.t, e.l, e.k, e.k + 3 * 36e5, e.i || events[id] || null]])).values()];
   Object.assign(s, {
     name: detail.name, start, end, spark, sparkTo: to, updatedAt: now, matches,
     detail: pick(detail, DETAIL_KEYS),
