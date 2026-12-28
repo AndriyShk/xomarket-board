@@ -1,5 +1,5 @@
 // Local preview on http://localhost:8776. Serves the pages like Vercel does (every page is index.html) and answers the
-// API the way production does: /api/data?b=maco|pulse from the live data branches (or data/<b>.json when
+// API the way production does: /api/data?b=maco|pulse|stats from the live data branches (or data/<b>.json when
 // offline), /api/price straight from XO's order book, /api/nudge as a no-op.
 // Usage: node dev.mjs
 import { createServer } from "node:http";
@@ -10,7 +10,7 @@ import { extname, join, normalize } from "node:path";
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const PORT = Number(process.env.PORT) || 8776;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
-const RAW = { maco: "maco/days.json", pulse: "pulse/days.json" }; // paths on the data branch
+const RAW = { maco: "maco/days.json", pulse: "pulse/days.json", stats: "stats/days.json" }; // paths on the data branch
 
 createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
@@ -35,7 +35,7 @@ createServer(async (req, res) => {
   let path = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
   // the same addresses as vercel.json
   if (path === "/") { res.writeHead(307, { Location: "/markets" + url.search }).end(); return; }
-  if (/^\/(markets|convictions|contests(\/[\w-]+)?)\/?$/.test(path)) path = "/index.html";
+  if (/^\/(markets|convictions|stats|contests(\/[\w-]+)?)\/?$/.test(path)) path = "/index.html";
   else if (/^\/pulse(\/contests\/[\w-]+)?\/?$/.test(path)) path = "/index.html";
   const file = join(ROOT, path.endsWith("/") ? path + "index.html" : path);
   if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }

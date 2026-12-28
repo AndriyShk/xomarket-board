@@ -44,6 +44,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/stats",
+      "destination": "/index.html"
+    },
+    {
       "source": "/pulse",
       "destination": "/index.html"
     },

@@ -1,10 +1,10 @@
-// One page for the whole site. Two apps live in it: #app-m (Markets, Convictions, Contests) and #app-p (Pulse).
+// One page for the whole site. Three apps live in it: #app-m (Markets, Convictions, Contests), #app-p (Pulse) and #app-s (Stats).
 // A tab, a link or back/forward changes the address with the History API and shows the right app; nothing reloads.
 (() => {
   const $ = (id) => document.getElementById(id);
-  const PULSE = /^\/pulse(\/contests\/[\w-]+)?\/?$/, MACO = /^\/(markets|convictions|contests(\/[\w-]+)?)\/?$/;
-  const TABS = { m: "/markets", c: "/convictions", p: "/pulse", f: "/contests" };
-  let app = location.pathname.startsWith("/pulse") ? "p" : "m", pulseOn = false;
+  const STATS = /^\/stats\/?$/, PULSE = /^\/pulse(\/contests\/[\w-]+)?\/?$/, MACO = /^\/(markets|convictions|contests(\/[\w-]+)?)\/?$/;
+  const TABS = { m: "/markets", c: "/convictions", p: "/pulse", f: "/contests", s: "/stats" };
+  let app = STATS.test(location.pathname) ? "s" : location.pathname.startsWith("/pulse") ? "p" : "m", pulseOn = false;
 
   // Pulse loads its data once it is first needed: on the Pulse tab, a hover over it, or shortly after the page is idle
   const startP = () => { if (!pulseOn) { pulseOn = true; startPulse(); } };
@@ -14,7 +14,8 @@
     app = a;
     $("app-m").hidden = a !== "m";
     $("app-p").hidden = a !== "p";
-    const on = a === "m" ? Maco.board() : /\/contests\//.test(location.pathname) ? "f" : "p"; // a Pulse contest is under Contests
+    $("app-s").hidden = a !== "s";
+    const on = a === "s" ? "s" : a === "m" ? Maco.board() : /\/contests\//.test(location.pathname) ? "f" : "p"; // a Pulse contest is under Contests
     for (const x of $("views").querySelectorAll("[data-board]")) x.setAttribute("aria-pressed", String(x.dataset.board === on));
     movePill($("views"), '[aria-pressed="true"]');
     if (changed) {
@@ -27,7 +28,11 @@
   function route(path) {
     if (!first) document.documentElement.classList.add("xb-switched");
     first = false;
-    if (PULSE.test(path)) {
+    if (STATS.test(path)) {
+      show("s");
+      StatsApp.route();
+      document.title = "Stats · XO Board";
+    } else if (PULSE.test(path)) {
       startP();
       show("p");
       PulseApp.route(path);
@@ -61,7 +66,7 @@
     const a = e.target.closest("a[href]");
     if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
     const u = new URL(a.href, location.href);
-    if (u.origin !== location.origin || !(PULSE.test(u.pathname) || MACO.test(u.pathname))) return;
+    if (u.origin !== location.origin || !(STATS.test(u.pathname) || PULSE.test(u.pathname) || MACO.test(u.pathname))) return;
     e.preventDefault();
     e.stopPropagation();
     XB.navigate(u.pathname.replace(/\/$/, ""));

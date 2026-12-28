@@ -1124,6 +1124,70 @@
   & .h-emoji { display: inline-block; margin-right: .2em; transform: rotate(-10deg); transform-origin: 50% 85%; animation: h-emoji 3.4s ease-in-out infinite; }
 }
 </style>
+<style>
+/* ---------- Stats (#app-s); cards, totals and tabs are the site's own ---------- */
+#app-s {
+  & .hero { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  & .totals { grid-template-columns: 1fr 1fr; }
+  & .total:nth-child(3) { border-left: 0; }
+  & .total:nth-child(n+3) { border-top: 1px solid var(--line); }
+  & .total b { font-size: 24px; line-height: 1.25; display: block; white-space: nowrap; }
+  & .total p { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  & .total p i { font-style: normal; font-weight: 600; color: var(--pos); }
+  & .total p i.down { color: var(--neg); }
+  & #st-lr:not(.sk) { white-space: normal; }
+  & .total b .amt { display: inline-block; margin: 0 .45em 0 0; }
+  /* transactions by day: the day under the pointer is read out in the card's head */
+  & .txc { padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+  & .txh { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  & .txh h2 { font-size: 16px; font-weight: 600; }
+  & .txh small { font-size: 12.5px; color: var(--ink-2); }
+  & .txr { text-align: right; white-space: nowrap; }
+  & .txr b { display: block; font-size: 20px; font-weight: 700; line-height: 1.2; }
+  & .plot { position: relative; flex: 1; min-height: 170px; display: flex; align-items: stretch; margin-right: 38px; border-bottom: 1px solid var(--line); touch-action: pan-y; }
+  & .gl { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line-soft); pointer-events: none; }
+  & .gl span { position: absolute; left: calc(100% + 8px); top: -8px; font-size: 11px; line-height: 16px; color: var(--ink-3); }
+  & .bar1 { position: relative; flex: 1; display: flex; align-items: flex-end; padding: 0 1.5px; }
+  & .bar1 i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--up); transition: opacity .12s; }
+  & .plot.on .bar1 i { opacity: .4; }
+  & .plot.on .bar1.on i { opacity: 1; }
+  & .txx { display: flex; justify-content: space-between; margin-right: 38px; margin-top: -6px; font-size: 11.5px; color: var(--ink-3); }
+  /* the pools */
+  & .pools { margin-top: 16px; margin-bottom: 24px; }
+  & .pools .tabs { border-bottom: 1px solid var(--line); }
+  & .prow { display: grid; grid-template-columns: 44px minmax(0,1fr) 176px 164px 78px 182px; gap: 14px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--line-soft); color: inherit; text-decoration: none; }
+  & .prow.done { grid-template-columns: 44px minmax(0,1fr) 210px 110px; }
+  & a.prow:hover { background: var(--control); }
+  & .prow:last-child { border-bottom: 0; }
+  & .prow.ph { padding-top: 10px; padding-bottom: 8px; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+  & .pic { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: var(--control); display: grid; place-items: center; font-weight: 700; font-size: 20px; }
+  & .pic.btc { background: #f7931a; color: #fff; }
+  & .pt b { display: block; font-size: 14.5px; font-weight: 600; line-height: 1.3; text-wrap: pretty; }
+  & .pt small, & .pc small { font-size: 12.5px; color: var(--ink-2); }
+  & .pc { font-size: 14px; font-weight: 600; min-width: 0; }
+  & .pc.sm { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+  & .pc .lb { display: none; font-weight: 500; color: var(--ink-3); font-size: 12px; }
+  & .pc .amt { display: inline-block; }
+  & .note { padding: 12px 20px 16px; font-size: 12.5px; color: var(--ink-3); border-top: 1px solid var(--line-soft); }
+  @media (max-width: 980px) {
+    & .prow { grid-template-columns: 44px minmax(0,1fr) auto; gap: 4px 12px; padding: 14px 16px; }
+    & .prow.done { grid-template-columns: 44px minmax(0,1fr) auto; }
+    & .prow.ph { display: none; }
+    & .prow .pt { grid-column: 2 / -1; }
+    & .pc { grid-column: 2 / -1; display: flex; justify-content: space-between; gap: 12px; }
+    & .pc .lb { display: inline; }
+    & .pc > span:last-child { text-align: right; }
+    & .note { padding: 12px 16px 16px; }
+  }
+  @media (max-width: 860px) { & .hero { grid-template-columns: minmax(0,1fr); } & .plot { height: 170px; flex: none; } }
+  @media (max-width: 480px) { & .total { padding: 12px 10px 12px 12px; } & .total small { font-size: 11.5px; } & .total b { font-size: 19px; } & .intro, & .txc { padding: 20px 16px; } & .total p { white-space: normal; } }
+}
+/* five tabs on a phone: the emoji sits over the word */
+@media (max-width: 440px) {
+  .seg.views > button { height: 46px; padding: 0 2px; font-size: 11.5px; line-height: 1.25; flex: 1 1 0; }
+  .views .v-emoji { display: block; font-size: 15px; line-height: 1.2; }
+}
+</style>
 <script>
   // Vercel Web Analytics: page views only, no cookies. Skipped on localhost, where /_vercel/insights doesn't exist.
   if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
@@ -1141,9 +1205,9 @@
       <span class="bt">XO Board</span>
     </a>
     <span class="sp"></span>
-    <!-- the site's four boards, all on this one page: Markets, Convictions and Contests are #app-m, Pulse is #app-p -->
+    <!-- the site's five tabs, all on this one page: Markets, Convictions and Contests are #app-m, Pulse is #app-p, Stats is #app-s -->
     <div class="seg views" id="views" role="group" aria-label="Board">
-      <button data-board="m" aria-pressed="true"><span class="v-emoji" aria-hidden="true">📊 </span>Markets</button><button data-board="c" aria-pressed="false"><span class="v-emoji" aria-hidden="true">👫 </span>Convictions</button><button data-board="p" aria-pressed="false"><span class="v-emoji" aria-hidden="true">⚡ </span>Pulse</button><button data-board="f" aria-pressed="false" id="comp-tab"><span class="v-emoji" aria-hidden="true">🏆 </span>Contests</button>
+      <button data-board="m" aria-pressed="true"><span class="v-emoji" aria-hidden="true">📊 </span>Markets</button><button data-board="c" aria-pressed="false"><span class="v-emoji" aria-hidden="true">👫 </span>Convictions</button><button data-board="p" aria-pressed="false"><span class="v-emoji" aria-hidden="true">⚡ </span>Pulse</button><button data-board="f" aria-pressed="false" id="comp-tab"><span class="v-emoji" aria-hidden="true">🏆 </span>Contests</button><button data-board="s" aria-pressed="false"><span class="v-emoji" aria-hidden="true">📈 </span>Stats</button>
     </div>
     <button class="icon-btn" id="theme" aria-label="Switch light / dark theme">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
@@ -1522,8 +1586,38 @@
 </dialog>
 </div>
 
+<div id="app-s" hidden>
+<main class="wrap">
+  <section class="hero">
+    <div class="card intro">
+      <h1><span class="h-emoji" aria-hidden="true">📈</span>XO Market in <em>numbers</em></h1>
+      <p class="lede">How many accounts there are, how much money is on XO, and what it pays for liquidity today.</p>
+      <div class="today">
+        <div class="totals" aria-label="XO Market in numbers">
+          <div class="total"><small>Accounts</small><b class="num sk" id="st-users">–</b><p id="st-users-n">&nbsp;</p></div>
+          <div class="total"><small>USDC on XO</small><b class="num sk" id="st-usdc">–</b><p id="st-usdc-n">&nbsp;</p></div>
+          <div class="total"><small>LP rewards a day</small><b class="num sk" id="st-lr">–</b><p id="st-lr-n">&nbsp;</p></div>
+          <div class="total"><small>Transactions a day</small><b class="num sk" id="st-tx">–</b><p id="st-tx-n">&nbsp;</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="card txc">
+      <div class="txh"><div><h2>Transactions on XO's chain</h2><small id="st-txs">by day, UTC</small></div><div class="txr"><b class="num" id="st-txv">&nbsp;</b><small id="st-txd">&nbsp;</small></div></div>
+      <div class="plot" id="st-plot" role="img" aria-label="Transactions by day"></div>
+      <div class="txx"><span id="st-x0">&nbsp;</span><span id="st-x1"></span></div>
+    </div>
+  </section>
+  <section class="card board pools">
+    <div class="board-head"><h2>Liquidity reward pools</h2><small>paid for keeping limit orders on the book</small><span class="upd" id="st-upd"></span></div>
+    <div class="tabs" role="tablist" id="st-tabs"></div>
+    <div id="st-pools"><div class="sk-row"></div><div class="sk-row"></div></div>
+  </section>
+</main>
+</div>
+
 <script>
-// the app the address asks for is on screen before either app starts
+// the app the address asks for is on screen before any app starts
+if (/^\/stats\/?$/.test(location.pathname)) { document.getElementById("app-m").hidden = true; document.getElementById("app-s").hidden = false; }
 if (location.pathname.startsWith("/pulse")) { document.getElementById("app-m").hidden = true; document.getElementById("app-p").hidden = false; }
 </script>
 <script>
@@ -4487,6 +4581,7 @@ window.PulseApp = {
 
 }
 </script>
+<script src="/stats.js"></script>
 <script src="/router.js"></script>
 </body>
 </html>

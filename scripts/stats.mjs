@@ -1,0 +1,96 @@
+// The Stats tab's numbers: how many accounts XO has, the USDC on XO's chain, its transactions, today's liquidity pools.
+// Everything comes from public pages of XO's API and its block explorer. XO keeps no history of these, so each run
+// also updates today's row in `days`; that is what the growth figures are made of.
+// Usage: node scripts/stats.mjs   → data/stats/days.json
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+
+const API = "https://api-mainnet.xo.market/api", CHAIN = "https://explorer-mainnet.xo.market/api/v2";
+const USDC = "0x80c12230ce677e6f304027a14780Edd2A829ab0c"; // Bridged USDC (XO)
+const DIR = new URL("../data/stats/", import.meta.url), FILE = new URL("days.json", DIR);
+const KEEP = 400; // days of history
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function getJSON(url) {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch(url, { headers: { "user-agent": "xomarket-board" }, signal: AbortSignal.timeout(20e3) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return await r.json();
+    } catch (e) { if (i >= 2) throw new Error(`${url}: ${e.message}`); await sleep(1500 * (i + 1)); }
+  }
+}
+
+let old = {};
+try { old = JSON.parse(await readFile(FILE, "utf8")); } catch {} // the first run has none
+
+// ---------- accounts ----------
+// XO publishes no count. Ids go up by one, and a new account is called xouser<n>, n running just as evenly: the id of
+// the newest one that search finds is the number of accounts ever made (idle ones and bots included).
+// `find("668")` asks for xouser668NN. Search shows at most 50 names, enough to know whether that hundred has started.
+async function find(prefix, rest) {
+  const d = await getJSON(`${API}/search?q=xouser${prefix}&take=50`), re = new RegExp(`^xouser${prefix}\\d{${rest}}$`);
+  await sleep(550); // search allows 120 requests a minute
+  return ((d.data && d.data.profiles) || []).filter((p) => re.test(p.username)).map((p) => ({ id: Number(p.id), n: Number(p.username.slice(6)) }));
+}
+async function countAccounts(lastN) {
+  const has = async (h) => (await find(h, 2)).length > 0;
+  let lo = Math.floor((lastN || 60000) / 100), step = 1, hi;
+  for (;;) { // ahead in growing steps until there is nothing, then halve the gap
+    if (await has(lo + step)) { lo += step; step *= 2; } else { hi = lo + step; break; }
+    if (step > 4096) throw new Error("accounts: no end in sight");
+  }
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (await has(mid)) lo = mid; else hi = mid; }
+  for (let d = 9; d >= 0; d--) {
+    const top = (await find(`${lo}${d}`, 1)).sort((a, b) => b.n - a.n)[0];
+    if (top) return top;
+  }
+  throw new Error("accounts: none found");
+}
+
+// ---------- liquidity pools ----------
+// XO's list also has pools that are over; `active` says which still pay. Amounts are per day.
+const num = (x) => (x == null ? null : Number(x));
+export const slimPool = (p) => {
+  const side = (s) => s && s.budgetTotal != null ? { on: !!s.active, day: num(s.dailyRate ?? s.dailyPool), total: num(s.budgetTotal), left: num(s.budgetRemaining), paid: num(s.distributed), from: s.programStartsAtMs, to: s.programEndsAtMs } : null;
+  const m = p.market, r = p.usdc || p.cp || {};
+  return { id: m.id, t: m.title, c: m.category, s: m.rootEventSlug || m.eventSlug || "", i: m.imageUrl || "", y: m.type, usdc: side(p.usdc), cp: side(p.cp), dist: num(r.maxDistanceCents), rest: num(r.minOrderRestSeconds), min: num(r.minOrderSizeShares) };
+};
+
+// each source on its own: one that fails keeps its last figures, the rest still update
+const now = Date.now(), today = new Date(now).toISOString().slice(0, 10), out = { ...old };
+const part = async (name, fn) => { try { await fn(); } catch (e) { console.log(`${name} skipped: ${e.message}`); } };
+await Promise.all([
+  part("accounts", async () => { const a = await countAccounts(old.lastN); out.users = Math.max(a.id, old.users || 0); out.lastN = Math.max(a.n, old.lastN || 0); }),
+  part("usdc", async () => { const t = await getJSON(`${CHAIN}/tokens/${USDC}`); out.usdc = Math.round(Number(t.total_supply) / 10 ** Number(t.decimals)); out.holders = Number(t.holders_count); }),
+  part("transactions", async () => {
+    const c = (await getJSON(`${CHAIN}/stats/charts/transactions`)).chart_data, tx = new Map(old.tx || []);
+    for (const x of c) if (x.date < today && x.transactions_count != null) tx.set(x.date, x.transactions_count); // whole days only
+    out.tx = [...tx].sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-KEEP);
+    out.txTotal = Number((await getJSON(`${CHAIN}/stats`)).total_transactions);
+  }),
+  part("pools", async () => {
+    const d = await getJSON(`${API}/public/liquidity-rewards/earning-pools`);
+    const was = old.pools || [], got = d.data.map((p) => ({ ...slimPool(p), seen: now }));
+    // Pulse's pool drops off XO's list for some seconds between two rounds: the one seen last stands in for it
+    if (!got.some((p) => p.y === 3)) got.unshift(...was.filter((p) => p.y === 3 && now - p.seen < 30 * 6e4));
+    // several markets of one event can share its title: which option the pool is on ("APPLE") comes with the event
+    const names = old.names || {};
+    for (const p of got) {
+      if (p.y !== 3 && p.s && names[p.id] == null) {
+        const e = (await getJSON(`${API}/v1/events/slug/${encodeURIComponent(p.s)}`)).data || {};
+        for (const x of [...(e.markets || []), ...(e.subEvents || []).flatMap((s) => s.markets || [])]) if (x.market.id === p.id) names[p.id] = (e.markets || []).length > 1 || (e.subEvents || []).length ? x.groupTitle || "" : "";
+        names[p.id] ??= "";
+      }
+    }
+    out.names = Object.fromEntries(got.filter((p) => names[p.id] != null).map((p) => [p.id, names[p.id]]));
+    out.pools = got;
+  }),
+]);
+const sum = (k) => Math.round((out.pools || []).reduce((s, p) => s + (p[k] && p[k].on ? p[k].day || 0 : 0), 0) * 100) / 100;
+const days = new Map((old.days || []).map((x) => [x.d, x]));
+days.set(today, { d: today, users: out.users, usdc: out.usdc, holders: out.holders, poolUsdc: sum("usdc"), poolCp: sum("cp") });
+out.days = [...days.values()].sort((a, b) => (a.d < b.d ? -1 : 1)).slice(-KEEP);
+out.updatedAt = Date.now();
+await mkdir(DIR, { recursive: true });
+await writeFile(FILE, JSON.stringify(out));
+console.log(`Stats: ${out.users} accounts, $${out.usdc} USDC on ${out.holders} addresses, ${(out.tx || []).length} days of transactions, ${(out.pools || []).filter((p) => (p.usdc && p.usdc.on) || (p.cp && p.cp.on)).length} of ${(out.pools || []).length} pools live ($${sum("usdc")} and ${sum("cp")} CP a day), ${Math.round((Date.now() - now) / 1000)} s`);
