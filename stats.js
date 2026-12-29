@@ -58,27 +58,6 @@
     $("stakes").scrollTop = at;
   }
 
-  // one bar a day, the busiest one with its number; the day under the pointer is read out in the headline
-  function bars(show) {
-    const box = $("aplot"), top = Math.max(1, ...show.map((x) => x[1])), peak = show.findIndex((x) => x[1] === top), avg = show.reduce((s, x) => s + x[1], 0) / show.length;
-    box.innerHTML = show.map((x, i) => `<div class="bar1" data-i="${i}">${i === peak ? `<span class="num">${int(top)}</span>` : ""}<i style="height:${((x[1] / top) * 100).toFixed(1)}%"></i></div>`).join("");
-    box.setAttribute("aria-label", `Traders by day, ${day(show[0][0])} to ${day(show[show.length - 1][0])}: from ${int(Math.min(...show.map((x) => x[1])))} to ${int(top)}, ${int(avg)} on average`);
-    $("ax0").textContent = day(show[0][0]); $("ax1").textContent = day(show[show.length - 1][0]);
-    const read = (i) => {
-      const x = i == null ? null : show[i], n = int(x ? x[1] : avg);
-      put("av", n);
-      $("ad").textContent = `trader${n === "1" ? "" : "s"} ${x ? `on ${day(x[0])}` : "a day on average"}`;
-      box.classList.toggle("on", !!x);
-      for (const b of box.querySelectorAll(".bar1")) b.classList.toggle("on", !!x && +b.dataset.i === i);
-    };
-    read(null);
-    box.onpointermove = box.onpointerdown = (e) => {
-      const r = box.getBoundingClientRect();
-      read(Math.min(show.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * show.length))));
-    };
-    box.onpointerleave = () => read(null);
-  }
-
   // ---------- traders as a group ----------
   let board = "all", weeks = "28";
   function renderTraders() {
@@ -107,7 +86,6 @@
       fill("won", t.list.filter((x) => x[1] > 0.005), "Nobody yet");
       fill("lost", t.list.filter((x) => x[1] < -0.005).reverse(), "Nobody");
     }
-    bars(set.daily.slice(-weeks));
   }
   $("tb").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { board = b.dataset.v; renderTraders(); } });
   $("tw").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { weeks = b.dataset.v; renderTraders(); } });
