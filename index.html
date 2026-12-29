@@ -1139,8 +1139,6 @@
   & .total p { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   & .total p i { font-style: normal; font-weight: 600; color: var(--pos); }
   & .total p i.down { color: var(--neg); }
-  & #st-lr:not(.sk) { white-space: normal; }
-  & .total b .amt { display: inline-block; margin: 0 .45em 0 0; }
   & .stk { text-align: right; min-width: 0; max-width: 130px; }
   & .stk b { display: block; font-size: 15px; font-weight: 700; }
   & .stk small { display: block; font-size: 12px; color: var(--ink-2); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1168,33 +1166,9 @@
   & a.person:hover > span:nth-child(2) { text-decoration: underline; }
   & .person b { font-weight: 600; color: var(--pos); } & .person b.neg { color: var(--neg); }
   & .people p { font-size: 13px; color: var(--ink-2); padding: 8px 0; }
-  /* the pools */
-  & .pools { margin-top: 16px; margin-bottom: 24px; }
-  & .pools .tabs { border-bottom: 1px solid var(--line); }
-  & .prow { display: grid; grid-template-columns: 44px minmax(0,1fr) 176px 164px 78px 182px; gap: 14px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--line-soft); color: inherit; text-decoration: none; }
-  & .prow.done { grid-template-columns: 44px minmax(0,1fr) 210px 110px; }
-  & a.prow:hover { background: var(--control); }
-  & .prow:last-child { border-bottom: 0; }
-  & .prow.ph { padding-top: 10px; padding-bottom: 8px; font-size: 12px; font-weight: 500; color: var(--ink-3); }
-  & .pic { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: var(--control); display: grid; place-items: center; font-weight: 700; font-size: 20px; }
+  & .pic { object-fit: cover; background: var(--control); display: grid; place-items: center; font-weight: 700; }
   & .pic.btc { background: #f7931a; color: #fff; }
-  & .pt b { display: block; font-size: 14.5px; font-weight: 600; line-height: 1.3; text-wrap: pretty; }
-  & .pt small, & .pc small { font-size: 12.5px; color: var(--ink-2); }
-  & .pc { font-size: 14px; font-weight: 600; min-width: 0; }
-  & .pc.sm { font-size: 13px; font-weight: 500; color: var(--ink-2); }
-  & .pc .lb { display: none; font-weight: 500; color: var(--ink-3); font-size: 12px; }
-  & .pc .amt { display: inline-block; }
-  & .note { padding: 12px 20px 16px; font-size: 12.5px; color: var(--ink-3); border-top: 1px solid var(--line-soft); }
-  @media (max-width: 980px) {
-    & .prow { grid-template-columns: 44px minmax(0,1fr) auto; gap: 4px 12px; padding: 14px 16px; }
-    & .prow.done { grid-template-columns: 44px minmax(0,1fr) auto; }
-    & .prow.ph { display: none; }
-    & .prow .pt { grid-column: 2 / -1; }
-    & .pc { grid-column: 2 / -1; display: flex; justify-content: space-between; gap: 12px; }
-    & .pc .lb { display: inline; }
-    & .pc > span:last-child { text-align: right; }
-    & .note { padding: 12px 16px 16px; }
-  }
+  & p.upd { margin: 14px 0 24px; text-align: center; font-size: 12.5px; }
   @media (max-width: 860px) { & .wins-list { max-height: 372px; } & .hero { grid-template-columns: minmax(0,1fr); } & .thead > small { flex-basis: 60%; } }
   @media (max-width: 480px) { & .total, & .intro .total { padding: 14px 10px 14px 14px; } & .stk { max-width: 96px; } & .total small { font-size: 11.5px; } & .total b { font-size: 19px; } & .intro .total b { font-size: 21px; } & .intro, & .wins, & .money { padding: 20px 16px; } & .total p { white-space: normal; } & .say { font-size: 14px; } & .say b { font-size: 30px; } & .sides { gap: 14px; } & .person { grid-template-columns: auto minmax(0,1fr); min-height: 48px; align-content: center; } & .person .av { grid-row: span 2; } & .person b { grid-column: 2; line-height: 1.3; } & .people { height: 264px; } & .thead .seg { display: flex; flex: 1 1 100%; } & .thead .seg button { flex: 1 1 auto; padding: 0 4px; } }
 }
@@ -1607,13 +1581,13 @@
   <section class="hero">
     <div class="card intro">
       <h1><span class="h-emoji" aria-hidden="true">📈</span>XO Market in <em>numbers</em></h1>
-      <p class="lede">Who's here, what's on the line, and what XO pays for it.</p>
+      <p class="lede">Who's here, and what's on the line.</p>
       <div class="today">
         <div class="totals" aria-label="XO Market in numbers">
           <div class="total"><small>Accounts</small><b class="num sk" id="st-users">–</b><p id="st-users-n">&nbsp;</p></div>
           <div class="total"><small>USDC on XO</small><b class="num sk" id="st-usdc">–</b><p id="st-usdc-n">&nbsp;</p></div>
-          <div class="total"><small>LP rewards a day</small><b class="num sk" id="st-lr">–</b><p id="st-lr-n">&nbsp;</p></div>
           <div class="total"><small id="st-open-l">Open events</small><b class="num sk" id="st-open">–</b><p id="st-open-n">&nbsp;</p></div>
+          <div class="total"><small>Convictions</small><b class="num sk" id="st-conv">–</b><p>open now</p></div>
         </div>
       </div>
     </div>
@@ -1636,11 +1610,7 @@
       <div><h3><i class="l"></i>Lost <span class="num" id="st-lost-n"></span></h3><div class="people" id="st-lost"><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div></div></div>
     </div>
   </section>
-  <section class="card board pools">
-    <div class="board-head"><h2>Liquidity reward pools</h2><small>paid for keeping limit orders on the book</small><span class="upd" id="st-upd"></span></div>
-    <div class="tabs" role="tablist" id="st-tabs"></div>
-    <div id="st-pools"><div class="sk-row"></div><div class="sk-row"></div></div>
-  </section>
+  <p class="upd" id="st-upd"></p>
 </main>
 </div>
 
