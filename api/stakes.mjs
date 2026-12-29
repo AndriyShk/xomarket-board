@@ -2,6 +2,7 @@
 // XO has no feed of all trades and lets its market list be asked for only 30 times a minute, so the people who traded
 // lately are asked for their newest trades, one small request each. Someone new comes in with the workflow's next run.
 // GET /api/stakes → { at, live, stakes }   (edge-cached 30 s: XO is asked at most twice a minute, however many people watch)
+// .mjs: Vercel turns a .js function into CommonJS, which then can't load position.mjs
 import { biggest, feed, isStake, row, shown, trade } from '../scripts/position.mjs';
 
 const REPO = 'AndriyShk/xomarket-board', XO = 'https://api-mainnet.xo.market/api';
