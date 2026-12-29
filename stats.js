@@ -58,21 +58,16 @@
     $("stakes").scrollTop = at;
   }
 
-  // one bar a day; the day under the pointer is read out in the card's head, the average when there is none
-  function bars(plot, show, value, label, x0, x1, what) {
-    const box = $(plot), top = Math.max(1, ...show.map((x) => x[1]));
-    let step = 1;
-    for (let p = 1; top / step > 4.5; p *= 10) step = [2, 5, 10].map((k) => k * p).find((s) => top / s <= 4.5) || 10 * p;
-    const max = Math.max(top, step) * 1.04, avg = show.reduce((s, x) => s + x[1], 0) / show.length;
-    let grid = "";
-    for (let v = step; v <= max; v += step) grid += `<div class="gl" style="bottom:${(v / max) * 100}%"><span class="num">${v >= 1e6 ? v / 1e6 + "M" : v >= 1e3 ? v / 1e3 + "k" : v}</span></div>`;
-    box.innerHTML = grid + show.map((x, i) => `<div class="bar1" data-i="${i}"><i style="height:${((x[1] / max) * 100).toFixed(1)}%"></i></div>`).join("");
-    box.setAttribute("aria-label", `${what} by day, ${day(show[0][0])} to ${day(show[show.length - 1][0])}: from ${int(Math.min(...show.map((x) => x[1])))} to ${int(top)}, ${int(avg)} on average`);
-    $(x0).textContent = day(show[0][0]); $(x1).textContent = day(show[show.length - 1][0]);
+  // one bar a day, the busiest one with its number; the day under the pointer is read out in the headline
+  function bars(show) {
+    const box = $("aplot"), top = Math.max(1, ...show.map((x) => x[1])), peak = show.findIndex((x) => x[1] === top), avg = show.reduce((s, x) => s + x[1], 0) / show.length;
+    box.innerHTML = show.map((x, i) => `<div class="bar1" data-i="${i}">${i === peak ? `<span class="num">${int(top)}</span>` : ""}<i style="height:${((x[1] / top) * 100).toFixed(1)}%"></i></div>`).join("");
+    box.setAttribute("aria-label", `Traders by day, ${day(show[0][0])} to ${day(show[show.length - 1][0])}: from ${int(Math.min(...show.map((x) => x[1])))} to ${int(top)}, ${int(avg)} on average`);
+    $("ax0").textContent = day(show[0][0]); $("ax1").textContent = day(show[show.length - 1][0]);
     const read = (i) => {
-      const x = i == null ? null : show[i];
-      $(value).textContent = int(x ? x[1] : avg);
-      $(label).textContent = x ? day(x[0]) : "a day on average";
+      const x = i == null ? null : show[i], n = int(x ? x[1] : avg);
+      put("av", n);
+      $("ad").textContent = `trader${n === "1" ? "" : "s"} ${x ? `on ${day(x[0])}` : "a day on average"}`;
       box.classList.toggle("on", !!x);
       for (const b of box.querySelectorAll(".bar1")) b.classList.toggle("on", !!x && +b.dataset.i === i);
     };
@@ -94,21 +89,15 @@
     }
     const set = data && data.traders && data.traders[board], t = set && set[weeks];
     if (!t) return;
-    const few = t.n < FEW, pct = (x) => `${Math.round(x * 100)}%`, usd = (v) => `${v < 0 ? "−" : v > 0 ? "+" : ""}$${Math.abs(v).toFixed(2)}`;
-    const people = (n) => `${int(n)} trader${n === 1 ? "" : "s"}`;
-    put("w-up", few ? "–" : pct(t.up / t.n)); put("w-up-n", few ? "too few traders" : `${int(t.up)} of ${people(t.n)}`);
-    put("w-mid", few ? "–" : usd(t.median)); put("w-mid-n", few ? "too few traders" : "half did better, half worse");
-    put("w-top", few || t.topShare == null ? "–" : t.topShare < 1 && t.topShare >= 0.995 ? ">99%" : pct(t.topShare)); put("w-top-n", few ? "too few traders" : `of all profit, made by ${people(t.top)}`);
-    const most = Math.max(1, ...t.steps);
-    $("steps").innerHTML = t.steps.map((n, i) => `<div class="${i < 3 ? "l" : i > 3 ? "w" : ""}">${n}<i style="height:${n ? Math.max(2, Math.round((n / most) * 142)) : 0}px"></i></div>`).join("");
-    $("steps").setAttribute("aria-label", `Traders by result: ${t.steps.slice(0, 3).reduce((a, b) => a + b)} lost $1 or more, ${t.steps[3]} ended within $1 of even, ${t.steps.slice(4).reduce((a, b) => a + b)} made $1 or more`);
-    put("a-n", int(t.n));
-    const ch = t.before >= FEW ? Math.round((t.n / t.before - 1) * 100) : null;
-    put("a-n-n", ch == null ? "closed a position" : `<i class="${ch < 0 ? "down" : ""}">${ch < 0 ? "−" : "+"}${Math.abs(ch)}%</i> on the ${weeks === "7" ? "week" : "4 weeks"} before`);
-    const show = set.daily.slice(-weeks), peak = show.reduce((a, x) => (x[1] > a[1] ? x : a));
-    put("a-max", int(peak[1])); put("a-max-n", day(peak[0]));
-    put("a-once", few ? "–" : pct(t.once / t.n)); put("a-once-n", few ? "too few traders" : `${int(t.once)} of ${people(t.n)}`);
-    bars("aplot", show, "av", "ad", "ax0", "ax1", "Traders");
+    $("who").textContent = `${int(t.n)} ${t.n === 1 ? "person" : "people"} closed a position · public profiles only, no bots`;
+    // out of a hundred: the headline, the dots and the key all say the same three numbers
+    const few = t.n < FEW, won = few ? 0 : Math.round((t.up / t.n) * 100), rest = 100 - won;
+    const lost = few ? 0 : t.up + t.down === t.n ? rest : Math.min(rest, Math.round((t.down / t.n) * 100)), even = few ? 0 : rest - lost;
+    put("w-up", few ? "–" : `${won} of 100`); $("w-say").textContent = few ? "too few traders to tell" : "traders made money";
+    $("dots").innerHTML = Array.from({ length: 100 }, (_, i) => `<i class="${i < won ? "w" : i < won + lost ? "l" : ""}"></i>`).join("");
+    $("dots").setAttribute("aria-label", few ? "Too few traders to tell" : `Out of 100 traders ${won} made money, ${lost} lost and ${even} broke even`);
+    $("key").innerHTML = few ? "&nbsp;" : `<span><i class="w"></i>${won} made money</span><span><i class="l"></i>${lost} lost</span>${even ? `<span><i></i>${even} broke even</span>` : ""}`;
+    bars(set.daily.slice(-weeks));
   }
   $("tb").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { board = b.dataset.v; renderTraders(); } });
   $("tw").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { weeks = b.dataset.v; renderTraders(); } });
