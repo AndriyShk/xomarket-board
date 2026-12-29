@@ -1,6 +1,6 @@
 // Local preview on http://localhost:8776. Serves the pages like Vercel does (every page is index.html) and answers the
 // API the way production does: /api/data?b=maco|pulse|stats from the live data branches (or data/<b>.json when
-// offline), /api/price straight from XO's order book, /api/nudge as a no-op.
+// offline; data/<b>.local.json wins over both, to try figures that aren't live yet), /api/price straight from XO's order book, /api/nudge as a no-op.
 // Usage: node dev.mjs
 import { createServer } from "node:http";
 import { readFile, writeFile } from "node:fs/promises";
@@ -18,6 +18,8 @@ createServer(async (req, res) => {
   if (url.pathname === "/api/data") {
     const b = url.searchParams.get("b");
     if (!RAW[b]) return json(400, { error: "unknown file" });
+    const own = await readFile(join(ROOT, "data", b + ".local.json"), "utf8").catch(() => null);
+    if (own) return json(200, own);
     try {
       const r = await fetch(`https://raw.githubusercontent.com/AndriyShk/xomarket-board/data/${RAW[b]}?t=${Date.now()}`);
       if (!r.ok) throw new Error(r.status);

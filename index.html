@@ -1152,6 +1152,24 @@
   & .plot.on .bar1 i { opacity: .4; }
   & .plot.on .bar1.on i { opacity: 1; }
   & .txx { display: flex; justify-content: space-between; margin-right: 38px; margin-top: -6px; font-size: 11.5px; color: var(--ink-3); }
+  /* traders as a group: one row of filters for both cards */
+  & .thead { align-items: center; flex-wrap: wrap; margin: 24px 0 0; gap: 8px 10px; }
+  & .thead > small { flex: 1; min-width: 0; }
+  & .duo { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; margin-top: 12px; }
+  & .duo > .card { padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+  & .duo h2 { font-size: 16px; font-weight: 600; }
+  & .t3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  & .t3 .total { padding: 12px 14px; }
+  & .t3 .total:nth-child(3) { border-top: 0; border-left: 1px solid var(--line); }
+  & .t3 .total p { white-space: normal; line-height: 1.35; }
+  & .steps { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 0 6px; height: 170px; min-height: 170px; border-bottom: 1px solid var(--line); }
+  & .steps > div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; min-height: 0; }
+  & .steps i { display: block; width: 100%; max-width: 56px; border-radius: 4px 4px 0 0; background: var(--ink-3); flex: none; }
+  & .steps .l i { background: var(--neg); } & .steps .w i { background: var(--pos); }
+  & .stepx { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 4px 6px; margin-top: -6px; font-size: 11.5px; color: var(--ink-3); text-align: center; }
+  & .stepx span { white-space: nowrap; }
+  & .stepx b { grid-column: span 3; font-weight: 600; color: var(--ink-2); border-top: 1px solid var(--line-soft); padding-top: 4px; }
+  & .stepx b.mid { grid-column: span 1; }
   /* the pools */
   & .pools { margin-top: 16px; margin-bottom: 24px; }
   & .pools .tabs { border-bottom: 1px solid var(--line); }
@@ -1179,8 +1197,9 @@
     & .pc > span:last-child { text-align: right; }
     & .note { padding: 12px 16px 16px; }
   }
-  @media (max-width: 860px) { & .hero { grid-template-columns: minmax(0,1fr); } & .plot { height: 170px; flex: none; } }
-  @media (max-width: 480px) { & .total { padding: 12px 10px 12px 12px; } & .total small { font-size: 11.5px; } & .total b { font-size: 19px; } & .intro, & .txc { padding: 20px 16px; } & .total p { white-space: normal; } }
+  @media (max-width: 860px) { & .hero, & .duo { grid-template-columns: minmax(0,1fr); } & .thead > small { flex-basis: 60%; } & .plot { height: 170px; flex: none; } }
+  @media (max-width: 480px) { & .total { padding: 12px 10px 12px 12px; } & .total small { font-size: 11.5px; } & .total b { font-size: 19px; } & .intro, & .txc, & .duo > .card { padding: 20px 16px; } & .total p { white-space: normal; } & .t3 .total { padding: 10px; } & .t3 .total p { font-size: 11.5px; } & .steps, & .stepx { column-gap: 3px; } & .stepx { font-size: 10px; } & .thead .seg { display: flex; flex: 1 1 100%; } & .thead .seg button { flex: 1 1 auto; padding: 0 4px; } }
+  @media (max-width: 350px) { & .t3 .total { padding: 8px 6px; } & .t3 .total small { font-size: 10.5px; letter-spacing: -.01em; } & .t3 .total b { font-size: 16px; } & .stepx span { white-space: normal; } }
 }
 /* five tabs on a phone: the emoji sits over the word */
 @media (max-width: 440px) {
@@ -1605,6 +1624,33 @@
       <div class="txh"><div><h2>Transactions on XO's chain</h2><small id="st-txs">by day, UTC</small></div><div class="txr"><b class="num" id="st-txv">&nbsp;</b><small id="st-txd">&nbsp;</small></div></div>
       <div class="plot" id="st-plot" role="img" aria-label="Transactions by day"></div>
       <div class="txx"><span id="st-x0">&nbsp;</span><span id="st-x1"></span></div>
+    </div>
+  </section>
+  <div class="sec-title thead">
+    <h2>Traders</h2><small>who closed a position; public profiles only, no bots</small>
+    <div class="seg" id="st-tb" role="group" aria-label="Board"><button data-v="all">All</button><button data-v="m">Markets</button><button data-v="c">Convictions</button><button data-v="p">Pulse</button></div>
+    <div class="seg" id="st-tw" role="group" aria-label="Period"><button data-v="7">1 week</button><button data-v="28">4 weeks</button><button data-v="56">8 weeks</button></div>
+  </div>
+  <section class="duo">
+    <div class="card">
+      <h2>Who's in profit</h2>
+      <div class="totals t3">
+        <div class="total"><small>In profit</small><b class="num sk" id="st-w-up">–</b><p id="st-w-up-n">&nbsp;</p></div>
+        <div class="total"><small>Middle trader</small><b class="num sk" id="st-w-mid">–</b><p id="st-w-mid-n">&nbsp;</p></div>
+        <div class="total"><small>Best 10%</small><b class="num sk" id="st-w-top">–</b><p id="st-w-top-n">&nbsp;</p></div>
+      </div>
+      <div class="steps num" id="st-steps" role="img" aria-label="Traders by result"></div>
+      <div class="stepx" aria-hidden="true"><span>$100+</span><span>$10–<wbr>100</span><span>$1–10</span><span>under $1</span><span>$1–10</span><span>$10–<wbr>100</span><span>$100+</span><b>Lost</b><b class="mid">Even</b><b>Made</b></div>
+    </div>
+    <div class="card">
+      <div class="txh"><h2>Activity</h2><div class="txr"><b class="num" id="st-av">&nbsp;</b><small id="st-ad">&nbsp;</small></div></div>
+      <div class="totals t3">
+        <div class="total"><small>Traders</small><b class="num sk" id="st-a-n">–</b><p id="st-a-n-n">&nbsp;</p></div>
+        <div class="total"><small>Busiest day</small><b class="num sk" id="st-a-max">–</b><p id="st-a-max-n">&nbsp;</p></div>
+        <div class="total"><small>One day only</small><b class="num sk" id="st-a-once">–</b><p id="st-a-once-n">&nbsp;</p></div>
+      </div>
+      <div class="plot" id="st-aplot" role="img" aria-label="Traders by day"></div>
+      <div class="txx"><span id="st-ax0">&nbsp;</span><span id="st-ax1"></span></div>
     </div>
   </section>
   <section class="card board pools">

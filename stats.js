@@ -42,27 +42,65 @@
     if (!last) return;
     put("tx", int(last[1]));
     put("tx-n", `${day(last[0])} · ${(data.txTotal / 1e6).toFixed(1)}M in all`);
-    const show = tx.slice(-31), top = Math.max(...show.map((x) => x[1])), step = [1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6, 2e6, 5e6].find((s) => top / s <= 4.5) || 1e7, max = Math.max(top, step) * 1.04;
-    let grid = "";
-    for (let v = step; v <= max; v += step) grid += `<div class="gl" style="bottom:${(v / max) * 100}%"><span class="num">${v >= 1e6 ? v / 1e6 + "M" : v / 1e3 + "k"}</span></div>`;
-    $("plot").innerHTML = grid + show.map((x, i) => `<div class="bar1" data-i="${i}"><i style="height:${((x[1] / max) * 100).toFixed(1)}%"></i></div>`).join("");
-    $("plot").setAttribute("aria-label", `Transactions by day, ${day(show[0][0])} to ${day(last[0])}: from ${int(Math.min(...show.map((x) => x[1])))} to ${int(top)}, ${int(last[1])} on the last day`);
+    const show = tx.slice(-31);
     $("txs").textContent = `last ${show.length} full days, UTC`;
-    $("x0").textContent = day(show[0][0]); $("x1").textContent = day(last[0]);
+    bars("plot", show, "txv", "txd", "x0", "x1", "Transactions");
+  }
+
+  // one bar a day; the day under the pointer is read out in the card's head, the average when there is none
+  function bars(plot, show, value, label, x0, x1, what) {
+    const box = $(plot), top = Math.max(1, ...show.map((x) => x[1]));
+    let step = 1;
+    for (let p = 1; top / step > 4.5; p *= 10) step = [2, 5, 10].map((k) => k * p).find((s) => top / s <= 4.5) || 10 * p;
+    const max = Math.max(top, step) * 1.04, avg = show.reduce((s, x) => s + x[1], 0) / show.length;
+    let grid = "";
+    for (let v = step; v <= max; v += step) grid += `<div class="gl" style="bottom:${(v / max) * 100}%"><span class="num">${v >= 1e6 ? v / 1e6 + "M" : v >= 1e3 ? v / 1e3 + "k" : v}</span></div>`;
+    box.innerHTML = grid + show.map((x, i) => `<div class="bar1" data-i="${i}"><i style="height:${((x[1] / max) * 100).toFixed(1)}%"></i></div>`).join("");
+    box.setAttribute("aria-label", `${what} by day, ${day(show[0][0])} to ${day(show[show.length - 1][0])}: from ${int(Math.min(...show.map((x) => x[1])))} to ${int(top)}, ${int(avg)} on average`);
+    $(x0).textContent = day(show[0][0]); $(x1).textContent = day(show[show.length - 1][0]);
     const read = (i) => {
       const x = i == null ? null : show[i];
-      $("txv").textContent = int(x ? x[1] : show.reduce((s, y) => s + y[1], 0) / show.length);
-      $("txd").textContent = x ? day(x[0]) : "a day on average";
-      $("plot").classList.toggle("on", !!x);
-      for (const b of $("plot").querySelectorAll(".bar1")) b.classList.toggle("on", !!x && +b.dataset.i === i);
+      $(value).textContent = int(x ? x[1] : avg);
+      $(label).textContent = x ? day(x[0]) : "a day on average";
+      box.classList.toggle("on", !!x);
+      for (const b of box.querySelectorAll(".bar1")) b.classList.toggle("on", !!x && +b.dataset.i === i);
     };
     read(null);
-    $("plot").onpointermove = $("plot").onpointerdown = (e) => {
-      const r = $("plot").getBoundingClientRect();
+    box.onpointermove = box.onpointerdown = (e) => {
+      const r = box.getBoundingClientRect();
       read(Math.min(show.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * show.length))));
     };
-    $("plot").onpointerleave = () => read(null);
+    box.onpointerleave = () => read(null);
   }
+
+  // ---------- traders as a group ----------
+  const FEW = 10; // fewer traders than this say nothing about the group
+  let board = "all", weeks = "28";
+  function renderTraders() {
+    for (const [id, v] of [["tb", board], ["tw", weeks]]) {
+      for (const b of $(id).querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === v));
+      movePill($(id), '[aria-pressed="true"]');
+    }
+    const set = data && data.traders && data.traders[board], t = set && set[weeks];
+    if (!t) return;
+    const few = t.n < FEW, pct = (x) => `${Math.round(x * 100)}%`, usd = (v) => `${v < 0 ? "−" : v > 0 ? "+" : ""}$${Math.abs(v).toFixed(2)}`;
+    const people = (n) => `${int(n)} trader${n === 1 ? "" : "s"}`;
+    put("w-up", few ? "–" : pct(t.up / t.n)); put("w-up-n", few ? "too few traders" : `${int(t.up)} of ${people(t.n)}`);
+    put("w-mid", few ? "–" : usd(t.median)); put("w-mid-n", few ? "too few traders" : "half did better, half worse");
+    put("w-top", few || t.topShare == null ? "–" : t.topShare < 1 && t.topShare >= 0.995 ? ">99%" : pct(t.topShare)); put("w-top-n", few ? "too few traders" : `of all profit, made by ${people(t.top)}`);
+    const most = Math.max(1, ...t.steps);
+    $("steps").innerHTML = t.steps.map((n, i) => `<div class="${i < 3 ? "l" : i > 3 ? "w" : ""}">${n}<i style="height:${n ? Math.max(2, Math.round((n / most) * 142)) : 0}px"></i></div>`).join("");
+    $("steps").setAttribute("aria-label", `Traders by result: ${t.steps.slice(0, 3).reduce((a, b) => a + b)} lost $1 or more, ${t.steps[3]} ended within $1 of even, ${t.steps.slice(4).reduce((a, b) => a + b)} made $1 or more`);
+    put("a-n", int(t.n));
+    const ch = t.before >= FEW ? Math.round((t.n / t.before - 1) * 100) : null;
+    put("a-n-n", ch == null ? "closed a position" : `<i class="${ch < 0 ? "down" : ""}">${ch < 0 ? "−" : "+"}${Math.abs(ch)}%</i> on the ${weeks === "7" ? "week" : "4 weeks"} before`);
+    const show = set.daily.slice(-weeks), peak = show.reduce((a, x) => (x[1] > a[1] ? x : a));
+    put("a-max", int(peak[1])); put("a-max-n", day(peak[0]));
+    put("a-once", few ? "–" : pct(t.once / t.n)); put("a-once-n", few ? "too few traders" : `${int(t.once)} of ${people(t.n)}`);
+    bars("aplot", show, "av", "ad", "ax0", "ax1", "Traders");
+  }
+  $("tb").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { board = b.dataset.v; renderTraders(); } });
+  $("tw").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { weeks = b.dataset.v; renderTraders(); } });
 
   function renderPools() {
     if (!pools) return;
@@ -101,7 +139,7 @@
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     data = await r.json();
     if (!pools) pools = data.pools || null;
-    renderNumbers(); renderPools(); showUpdated();
+    renderNumbers(); renderTraders(); renderPools(); showUpdated();
   }
   async function loadPools() {
     const r = await fetch(POOLS, { cache: "no-store" });
@@ -125,6 +163,6 @@
   }
   setInterval(load, 6e4);
   document.addEventListener("visibilitychange", load);
-  window.addEventListener("resize", () => { if (!BOX.hidden && pools) movePill($("tabs"), '[aria-selected="true"]'); });
-  window.StatsApp = { route() { load(); if (pools) renderPools(); } };
+  window.addEventListener("resize", () => { if (BOX.hidden) return; if (pools) movePill($("tabs"), '[aria-selected="true"]'); for (const id of ["tb", "tw"]) movePill($(id), '[aria-pressed="true"]'); });
+  window.StatsApp = { route() { load(); renderTraders(); if (pools) renderPools(); } };
 })();

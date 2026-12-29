@@ -1,5 +1,6 @@
 // The Stats tab's numbers: how many accounts XO has, the USDC on XO's chain, its transactions, today's liquidity pools.
-// Everything comes from public pages of XO's API and its block explorer. XO keeps no history of these, so each run
+// Plus how traders do as a group, worked out from the boards' own day-by-day results (no names in it).
+// The rest comes from public pages of XO's API and its block explorer. XO keeps no history of these, so each run
 // also updates today's row in `days`; that is what the growth figures are made of.
 // Usage: node scripts/stats.mjs   → data/stats/days.json
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -56,6 +57,44 @@ export const slimPool = (p) => {
   return { id: m.id, t: m.title, c: m.category, s: m.rootEventSlug || m.eventSlug || "", i: m.imageUrl || "", y: m.type, usdc: side(p.usdc), cp: side(p.cp), dist: num(r.maxDistanceCents), rest: num(r.minOrderRestSeconds), min: num(r.minOrderSizeShares) };
 };
 
+// ---------- traders as a group ----------
+// The boards keep every day's results per trader (maco/state.json, pulse/state.json); private profiles, market makers and
+// bots are already out of them. Whole days only. A result is what positions closed in the period made or lost.
+const WEEKS = [7, 28, 56], EDGES = [-100, -10, -1, 1, 10, 100]; // EDGES: the steps of the results chart, in dollars
+async function groupTraders() {
+  const read = async (f) => JSON.parse(await readFile(new URL(`../data/${f}/state.json`, import.meta.url), "utf8")).days;
+  const [maco, pulse] = await Promise.all([read("maco"), read("pulse")]);
+  const dayAt = (i) => new Date(Date.parse(today) - i * 864e5).toISOString().slice(0, 10); // 1 = yesterday
+  const rowsOf = (d, b) => (b === "p" ? pulse[d] : (maco[d] || {})[b]) || [];
+  const collect = (boards, from, to) => { // username -> [result, days seen]
+    const all = new Map();
+    for (let i = from; i <= to; i++) {
+      const seen = new Set();
+      for (const b of boards) for (const r of rowsOf(dayAt(i), b)) { const k = r[0].toLowerCase(), a = all.get(k) || [0, 0]; a[0] += r[1]; if (!seen.has(k)) { seen.add(k); a[1]++; } all.set(k, a); }
+    }
+    return all;
+  };
+  const res = {};
+  for (const [name, boards] of Object.entries({ all: ["m", "c", "p"], m: ["m"], c: ["c"], p: ["p"] })) {
+    res[name] = {
+      daily: Array.from({ length: Math.max(...WEEKS) }, (_, i) => { const d = dayAt(Math.max(...WEEKS) - i); return [d, new Set(boards.flatMap((b) => rowsOf(d, b).map((r) => r[0].toLowerCase()))).size]; }),
+    };
+    for (const n of WEEKS) {
+      const all = [...collect(boards, 1, n).values()], pnl = all.map((a) => a[0]).sort((a, b) => b - a), won = pnl.filter((x) => x > 0.005);
+      const top = Math.max(1, Math.round(pnl.length / 10)), gains = won.reduce((s, x) => s + x, 0), mid = pnl.length >> 1;
+      res[name][n] = {
+        n: pnl.length, before: 2 * n <= Math.max(...WEEKS) ? collect(boards, n + 1, 2 * n).size : null,
+        up: won.length, down: pnl.filter((x) => x < -0.005).length,
+        median: pnl.length ? Math.round((pnl.length % 2 ? pnl[mid] : (pnl[mid - 1] + pnl[mid]) / 2) * 100) / 100 : null,
+        top, topShare: gains ? Math.round((pnl.slice(0, top).filter((x) => x > 0).reduce((s, x) => s + x, 0) / gains) * 1000) / 1000 : null,
+        steps: EDGES.concat(Infinity).map((hi, i) => pnl.filter((x) => x < hi && x >= (i ? EDGES[i - 1] : -Infinity)).length),
+        once: all.filter((a) => a[1] === 1).length,
+      };
+    }
+  }
+  return res;
+}
+
 // each source on its own: one that fails keeps its last figures, the rest still update
 const now = Date.now(), today = new Date(now).toISOString().slice(0, 10), out = { ...old };
 const part = async (name, fn) => { try { await fn(); } catch (e) { console.log(`${name} skipped: ${e.message}`); } };
@@ -68,6 +107,7 @@ await Promise.all([
     out.tx = [...tx].sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-KEEP);
     out.txTotal = Number((await getJSON(`${CHAIN}/stats`)).total_transactions);
   }),
+  part("traders", async () => { out.traders = await groupTraders(); }),
   part("pools", async () => {
     const d = await getJSON(`${API}/public/liquidity-rewards/earning-pools`);
     const was = old.pools || [], got = d.data.map((p) => ({ ...slimPool(p), seen: now }));
