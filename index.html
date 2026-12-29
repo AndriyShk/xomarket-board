@@ -32,6 +32,7 @@
     --up: #ff87a6; --up-ink: #7a1230; --up-text: #c12c57; --up-soft: #fff0f4;
     --down: #a293ff; --down-ink: #2a1a6e; --down-text: #6941c6; --down-soft: #f1edff; --down-line: #b9a5e9;
     --pos: #0f7a42; --pos-soft: #eaf7f0; --neg: #c0403d; --neg-soft: #fff0f0;
+    --blue: #1f62c9; --blue-soft: #e9f1ff; --gold: #8f6000; --gold-soft: #fff4d9; --orange: #b5480b; --orange-soft: #ffeee2;
     --cta: #2fc04a; --cta-ink: #000;
     --shadow: 0 1px 2px rgba(16,17,20,.05);
   }
@@ -43,6 +44,7 @@
     --up-text: #ffabc4; --up-soft: #302127;
     --down-text: #c4b6ff; --down-soft: #292533; --down-line: #463c6e;
     --pos: #74dba4; --pos-soft: #1d2a23; --neg: #ff8f8a; --neg-soft: #2e2020;
+    --blue: #8dbcff; --blue-soft: #1d2738; --gold: #f0c55f; --gold-soft: #302919; --orange: #ffab7a; --orange-soft: #35261c;
     --shadow: 0 1px 3px rgba(0,0,0,.16);
   }
 
@@ -1127,7 +1129,11 @@
   & .totals:not(.t4) .total:nth-child(3n+1), & .t4 .total:nth-child(odd) { border-left: 0; }
   & .totals:not(.t4) .total:nth-child(n+4), & .t4 .total:nth-child(n+3) { border-top: 1px solid var(--line); }
   & .totals.t4 { grid-template-columns: 1fr 1fr; }
-  & .ic { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--up-soft); color: var(--up-text); }
+  & .ic { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--control); color: var(--ink-2); }
+  /* one colour per meaning, the same on every tab; gray for plain counts, and Net PnL follows its sign */
+  & .ic.violet { background: var(--down-soft); color: var(--down-text); } & .ic.pink { background: var(--up-soft); color: var(--up-text); }
+  & .ic.blue { background: var(--blue-soft); color: var(--blue); } & .ic.gold { background: var(--gold-soft); color: var(--gold); } & .ic.orange { background: var(--orange-soft); color: var(--orange); }
+  & .total:has(b.pos) .ic.net { background: var(--pos-soft); color: var(--pos); } & .total:has(b.neg) .ic.net { background: var(--neg-soft); color: var(--neg); }
   @media (max-width: 1100px) { /* three in a row leave no room beside the number */
     & .totals:not(.t4) .total { flex-direction: column; align-items: flex-start; gap: 8px; } & .totals:not(.t4) .total > div { max-width: 100%; }
     & .totals:not(.t4) .ic { width: 32px; height: 32px; border-radius: 9px; }
@@ -1222,12 +1228,12 @@
       <div class="today">
         <div class="today-head"><b>Today so far</b><small id="totals-note"></small></div>
         <div class="totals" aria-label="Today's totals">
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Traders</small><b class="num sk" id="t-traders">–</b></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-check"/></svg></span><div><small><span class="lg">Positions settled</span><span class="sm">Settled</span></small><b class="num sk" id="t-rounds">–</b></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-bars"/></svg></span><div><small><span class="lg">Staked on them</span><span class="sm">Staked</span></small><b class="num sk" id="t-volume">–</b></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-target"/></svg></span><div><small><span class="lg">Positions won</span><span class="sm">Won</span></small><b class="num sk" id="t-won">–</b></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-trend"/></svg></span><div><small>Net PnL</small><b class="num sk" id="t-net">–</b></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-star"/></svg></span><div><small>Best today</small><b class="num sk" id="t-best">–</b></div></div>
+          <div class="total"><span class="ic violet" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Traders</small><b class="num sk" id="t-traders">–</b></div></div>
+          <div class="total"><span class="ic gray" aria-hidden="true"><svg width="18" height="18"><use href="#i-check"/></svg></span><div><small><span class="lg">Positions settled</span><span class="sm">Settled</span></small><b class="num sk" id="t-rounds">–</b></div></div>
+          <div class="total"><span class="ic pink" aria-hidden="true"><svg width="18" height="18"><use href="#i-bars"/></svg></span><div><small><span class="lg">Staked on them</span><span class="sm">Staked</span></small><b class="num sk" id="t-volume">–</b></div></div>
+          <div class="total"><span class="ic gold" aria-hidden="true"><svg width="18" height="18"><use href="#i-target"/></svg></span><div><small><span class="lg">Positions won</span><span class="sm">Won</span></small><b class="num sk" id="t-won">–</b></div></div>
+          <div class="total"><span class="ic net" aria-hidden="true"><svg width="18" height="18"><use href="#i-trend"/></svg></span><div><small>Net PnL</small><b class="num sk" id="t-net">–</b></div></div>
+          <div class="total"><span class="ic gold" aria-hidden="true"><svg width="18" height="18"><use href="#i-star"/></svg></span><div><small>Best today</small><b class="num sk" id="t-best">–</b></div></div>
         </div>
       </div>
     </div>
@@ -1244,9 +1250,9 @@
       <div class="today">
         <div class="today-head"><b>All contests</b><small>on markets, convictions and Pulse</small></div>
         <div class="totals" aria-label="All contests">
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-trophy"/></svg></span><div><small>Contests</small><b class="num" id="h-n">–</b></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-coin"/></svg></span><div><small>Prize pools</small><b class="num" id="h-usdc">–</b></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Traders</small><b class="num" id="h-traders">–</b></div></div>
+          <div class="total"><span class="ic gold" aria-hidden="true"><svg width="18" height="18"><use href="#i-trophy"/></svg></span><div><small>Contests</small><b class="num" id="h-n">–</b></div></div>
+          <div class="total"><span class="ic blue" aria-hidden="true"><svg width="18" height="18"><use href="#i-coin"/></svg></span><div><small>Prize pools</small><b class="num" id="h-usdc">–</b></div></div>
+          <div class="total"><span class="ic violet" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Traders</small><b class="num" id="h-traders">–</b></div></div>
         </div>
       </div>
     </div>
@@ -1270,9 +1276,9 @@
       <div class="today">
         <div class="today-head"><b id="c-totals-title">Contest so far</b><small id="c-totals-note"></small></div>
         <div class="totals" aria-label="Contest totals">
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Joined</small><b class="num" id="c-traders">–</b></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-list"/></svg></span><div><small>Ranked</small><b class="num" id="c-ranked">–</b></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-bars"/></svg></span><div><small>Volume</small><b class="num" id="c-volume">–</b></div></div>
+          <div class="total"><span class="ic violet" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Joined</small><b class="num" id="c-traders">–</b></div></div>
+          <div class="total"><span class="ic gray" aria-hidden="true"><svg width="18" height="18"><use href="#i-list"/></svg></span><div><small>Ranked</small><b class="num" id="c-ranked">–</b></div></div>
+          <div class="total"><span class="ic pink" aria-hidden="true"><svg width="18" height="18"><use href="#i-bars"/></svg></span><div><small>Volume</small><b class="num" id="c-volume">–</b></div></div>
         </div>
       </div>
       <div class="c-cta" id="c-cta">
@@ -1400,10 +1406,10 @@
       <div class="today">
         <div class="today-head"><b>Today so far</b><small id="p-totals-note"></small></div>
         <div class="totals t4" aria-label="Today's totals">
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Traders</small><b class="num sk" id="p-t-traders">–</b></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-clock"/></svg></span><div><small>Rounds</small><b class="num sk" id="p-t-rounds">–</b></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-bars"/></svg></span><div><small>Volume</small><b class="num sk" id="p-t-volume">–</b></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-star"/></svg></span><div><small>Best today</small><b class="num sk" id="p-t-best">–</b></div></div>
+          <div class="total"><span class="ic violet" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Traders</small><b class="num sk" id="p-t-traders">–</b></div></div>
+          <div class="total"><span class="ic gray" aria-hidden="true"><svg width="18" height="18"><use href="#i-clock"/></svg></span><div><small>Rounds</small><b class="num sk" id="p-t-rounds">–</b></div></div>
+          <div class="total"><span class="ic pink" aria-hidden="true"><svg width="18" height="18"><use href="#i-bars"/></svg></span><div><small>Volume</small><b class="num sk" id="p-t-volume">–</b></div></div>
+          <div class="total"><span class="ic gold" aria-hidden="true"><svg width="18" height="18"><use href="#i-star"/></svg></span><div><small>Best today</small><b class="num sk" id="p-t-best">–</b></div></div>
         </div>
       </div>
     </div>
@@ -1415,9 +1421,9 @@
       <div class="today">
         <div class="today-head"><b>All contests</b><small>on Pulse</small></div>
         <div class="totals" aria-label="All contests">
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-trophy"/></svg></span><div><small>Contests</small><b class="num" id="p-h-n">–</b></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-coin"/></svg></span><div><small>Prize pools</small><b class="num" id="p-h-usdc">–</b></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Traders</small><b class="num" id="p-h-traders">–</b></div></div>
+          <div class="total"><span class="ic gold" aria-hidden="true"><svg width="18" height="18"><use href="#i-trophy"/></svg></span><div><small>Contests</small><b class="num" id="p-h-n">–</b></div></div>
+          <div class="total"><span class="ic blue" aria-hidden="true"><svg width="18" height="18"><use href="#i-coin"/></svg></span><div><small>Prize pools</small><b class="num" id="p-h-usdc">–</b></div></div>
+          <div class="total"><span class="ic violet" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Traders</small><b class="num" id="p-h-traders">–</b></div></div>
         </div>
       </div>
     </div>
@@ -1440,9 +1446,9 @@
       <div class="today" id="p-c-totals-box">
         <div class="today-head"><b id="p-c-totals-title">Contest so far</b><small id="p-c-totals-note"></small></div>
         <div class="totals" aria-label="Contest totals">
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Joined</small><b class="num" id="p-c-traders">–</b></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-list"/></svg></span><div><small>On the board</small><b class="num" id="p-c-rounds">–</b></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-bars"/></svg></span><div><small>Volume</small><b class="num" id="p-c-volume">–</b></div></div>
+          <div class="total"><span class="ic violet" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Joined</small><b class="num" id="p-c-traders">–</b></div></div>
+          <div class="total"><span class="ic gray" aria-hidden="true"><svg width="18" height="18"><use href="#i-list"/></svg></span><div><small>On the board</small><b class="num" id="p-c-rounds">–</b></div></div>
+          <div class="total"><span class="ic pink" aria-hidden="true"><svg width="18" height="18"><use href="#i-bars"/></svg></span><div><small>Volume</small><b class="num" id="p-c-volume">–</b></div></div>
         </div>
       </div>
       <div class="c-cta" id="p-c-cta">
@@ -1590,10 +1596,10 @@
       <div class="today">
         <div class="today-head"><b>Right now</b><small id="st-upd"></small></div>
         <div class="totals t4" aria-label="XO Market in numbers">
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Accounts</small><div class="v"><b class="num sk" id="st-users">–</b><span id="st-users-n"></span></div></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-coin"/></svg></span><div><small>USDC on XO</small><div class="v"><b class="num sk" id="st-usdc">–</b><span id="st-usdc-n"></span></div></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-bars"/></svg></span><div><small>Staked in 24h</small><div class="v"><b class="num sk" id="st-staked">–</b><span id="st-staked-n"></span></div></div></div>
-          <div class="total"><span class="ic" aria-hidden="true"><svg width="18" height="18"><use href="#i-flame"/></svg></span><div><small id="st-streak-l">Winning streak</small><div class="v"><b class="num sk" id="st-streak">–</b><span id="st-streak-n"></span></div></div></div>
+          <div class="total"><span class="ic violet" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Accounts</small><div class="v"><b class="num sk" id="st-users">–</b><span id="st-users-n"></span></div></div></div>
+          <div class="total"><span class="ic blue" aria-hidden="true"><svg width="18" height="18"><use href="#i-coin"/></svg></span><div><small>USDC on XO</small><div class="v"><b class="num sk" id="st-usdc">–</b><span id="st-usdc-n"></span></div></div></div>
+          <div class="total"><span class="ic pink" aria-hidden="true"><svg width="18" height="18"><use href="#i-bars"/></svg></span><div><small>Staked in 24h</small><div class="v"><b class="num sk" id="st-staked">–</b><span id="st-staked-n"></span></div></div></div>
+          <div class="total"><span class="ic orange" aria-hidden="true"><svg width="18" height="18"><use href="#i-flame"/></svg></span><div><small id="st-streak-l">Winning streak</small><div class="v"><b class="num sk" id="st-streak">–</b><span id="st-streak-n"></span></div></div></div>
         </div>
       </div>
     </div>
