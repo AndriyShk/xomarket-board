@@ -1,5 +1,5 @@
 // The Stats tab's numbers: how many accounts XO has, the USDC on XO's chain, the open markets, today's liquidity pools.
-// Plus how traders do as a group (no names in it) and the day's biggest stakes, from what the boards collect.
+// Plus who is up and who is down (public profiles, no bots) and the day's biggest stakes, from what the boards collect.
 // The rest comes from public pages of XO's API and its block explorer. XO keeps no history of these, so each run
 // also updates today's row in `days`; that is what the growth figures are made of.
 // Usage: node scripts/stats.mjs   → data/stats/days.json
@@ -65,14 +65,18 @@ export const slimPool = (p) => {
 // bots are already out of them. Whole days only. A result is what positions closed in the period made or lost.
 const WEEKS = [7, 28, 56], EDGES = [-100, -10, -1, 1, 10, 100]; // EDGES: the steps of the results chart, in dollars
 async function groupTraders() {
-  const [maco, pulse] = (await Promise.all([board("maco/state"), board("pulse/state")])).map((x) => x.days);
+  const states = await Promise.all([board("maco/state"), board("pulse/state")]), [maco, pulse] = states.map((x) => x.days);
+  // each board drops the private profiles it knows of; one board can know before the other
+  const hidden = (u) => states.some((s) => { const x = s.users[u.toLowerCase()]; return x && (x.p || x.bot); });
+  const who = [], index = new Map(); // everyone named: [name, avatar, colour]; the lists point into it
+  const person = (k, u) => { if (!index.has(k)) { const x = states.map((s) => s.meta[u]).find(Boolean) || []; index.set(k, who.push([u, x[0] || "", x[2] || ""]) - 1); } return index.get(k); };
   const dayAt = (i) => new Date(Date.parse(today) - i * 864e5).toISOString().slice(0, 10); // 1 = yesterday
-  const rowsOf = (d, b) => (b === "p" ? pulse[d] : (maco[d] || {})[b]) || [];
-  const collect = (boards, from, to) => { // username -> [result, days seen]
+  const rowsOf = (d, b) => ((b === "p" ? pulse[d] : (maco[d] || {})[b]) || []).filter((r) => !hidden(r[0]));
+  const collect = (boards, from, to) => { // username -> [result, days seen, name]
     const all = new Map();
     for (let i = from; i <= to; i++) {
       const seen = new Set();
-      for (const b of boards) for (const r of rowsOf(dayAt(i), b)) { const k = r[0].toLowerCase(), a = all.get(k) || [0, 0]; a[0] += r[1]; if (!seen.has(k)) { seen.add(k); a[1]++; } all.set(k, a); }
+      for (const b of boards) for (const r of rowsOf(dayAt(i), b)) { const k = r[0].toLowerCase(), a = all.get(k) || [0, 0, r[0]]; a[0] += r[1]; if (!seen.has(k)) { seen.add(k); a[1]++; } all.set(k, a); }
     }
     return all;
   };
@@ -82,9 +86,10 @@ async function groupTraders() {
       daily: Array.from({ length: Math.max(...WEEKS) }, (_, i) => { const d = dayAt(Math.max(...WEEKS) - i); return [d, new Set(boards.flatMap((b) => rowsOf(d, b).map((r) => r[0].toLowerCase()))).size]; }),
     };
     for (const n of WEEKS) {
-      const all = [...collect(boards, 1, n).values()], pnl = all.map((a) => a[0]).sort((a, b) => b - a), won = pnl.filter((x) => x > 0.005);
+      const people = collect(boards, 1, n), all = [...people.values()], pnl = all.map((a) => a[0]).sort((a, b) => b - a), won = pnl.filter((x) => x > 0.005);
       const top = Math.max(1, Math.round(pnl.length / 10)), gains = won.reduce((s, x) => s + x, 0), mid = pnl.length >> 1;
       res[name][n] = {
+        list: [...people].map(([k, a]) => [person(k, a[2]), Math.round(a[0] * 100) / 100]).sort((a, b) => b[1] - a[1]),
         n: pnl.length, before: 2 * n <= Math.max(...WEEKS) ? collect(boards, n + 1, 2 * n).size : null,
         up: won.length, down: pnl.filter((x) => x < -0.005).length,
         median: pnl.length ? Math.round((pnl.length % 2 ? pnl[mid] : (pnl[mid - 1] + pnl[mid]) / 2) * 100) / 100 : null,
@@ -94,6 +99,7 @@ async function groupTraders() {
       };
     }
   }
+  res.who = who;
   return res;
 }
 

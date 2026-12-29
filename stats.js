@@ -80,7 +80,6 @@
   }
 
   // ---------- traders as a group ----------
-  const FEW = 10; // fewer traders than this say nothing about the group
   let board = "all", weeks = "28";
   function renderTraders() {
     for (const [id, v] of [["tb", board], ["tw", weeks]]) {
@@ -90,13 +89,24 @@
     const set = data && data.traders && data.traders[board], t = set && set[weeks];
     if (!t) return;
     $("who").textContent = `${int(t.n)} ${t.n === 1 ? "person" : "people"} closed a position · public profiles only, no bots`;
-    // out of a hundred: the headline, the dots and the key all say the same three numbers
-    const few = t.n < FEW, won = few ? 0 : Math.round((t.up / t.n) * 100), rest = 100 - won;
-    const lost = few ? 0 : t.up + t.down === t.n ? rest : Math.min(rest, Math.round((t.down / t.n) * 100)), even = few ? 0 : rest - lost;
-    put("w-up", few ? "–" : `${won} of 100`); $("w-say").textContent = few ? "too few traders to tell" : "traders made money";
-    $("dots").innerHTML = Array.from({ length: 100 }, (_, i) => `<i class="${i < won ? "w" : i < won + lost ? "l" : ""}"></i>`).join("");
-    $("dots").setAttribute("aria-label", few ? "Too few traders to tell" : `Out of 100 traders ${won} made money, ${lost} lost and ${even} broke even`);
-    $("key").innerHTML = few ? "&nbsp;" : `<span><i class="w"></i>${won} made money</span><span><i class="l"></i>${lost} lost</span>${even ? `<span><i></i>${even} broke even</span>` : ""}`;
+    const even = t.n - t.up - t.down;
+    put("w-up", `${int(t.up)} of ${int(t.n)}`); $("w-say").textContent = `traders made money${even ? `, ${int(even)} broke even` : ""}`;
+    $("split").innerHTML = [["w", t.up], ["", even], ["l", t.down]].map(([c, n]) => (n ? `<i class="${c}" style="flex:${n}"></i>` : "")).join("");
+    $("split").setAttribute("aria-label", `${int(t.up)} made money, ${int(t.down)} lost, ${int(even)} broke even`);
+    $("won-n").textContent = int(t.up); $("lost-n").textContent = int(t.down);
+    if (t.list) {
+      // half a cent either way is even, as in the counts
+      const row = ([i, v]) => {
+        const [u, a, c] = data.traders.who[i], x = Math.abs(v);
+        return `<a class="person" href="https://app.xo.market/profile/${encodeURIComponent(u)}?${REF}" target="_blank" rel="noopener" title="${esc(u)}">${face({ u, a, c })}<span>${esc(u)}</span><b class="num${v < 0 ? " neg" : ""}">${v < 0 ? "−" : "+"}$${x >= 1000 ? int(x) : x.toFixed(2)}</b></a>`;
+      };
+      const fill = (id, rows, none) => {
+        const key = `${board}|${weeks}`, box = $(id), at = box.dataset.key === key ? box.scrollTop : 0; // a refresh must not jump the list back to the top
+        box.innerHTML = rows.map(row).join("") || `<p>${none}</p>`; box.dataset.key = key; box.scrollTop = at;
+      };
+      fill("won", t.list.filter((x) => x[1] > 0.005), "Nobody yet");
+      fill("lost", t.list.filter((x) => x[1] < -0.005).reverse(), "Nobody");
+    }
     bars(set.daily.slice(-weeks));
   }
   $("tb").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { board = b.dataset.v; renderTraders(); } });
