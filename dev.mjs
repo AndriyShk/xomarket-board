@@ -1,12 +1,12 @@
 // Local preview on http://localhost:8776. Serves the pages like Vercel does (every page is index.html) and answers the
 // API the way production does: /api/data?b=maco|pulse|stats from the live data branches (or data/<b>.json when
-// offline; data/<b>.local.json wins over both, to try figures that aren't live yet), /api/stakes by running api/stakes.js, /api/price straight from XO's order book, /api/nudge as a no-op.
+// offline; data/<b>.local.json wins over both, to try figures that aren't live yet), /api/stakes by running api/stakes.mjs, /api/price straight from XO's order book, /api/nudge as a no-op.
 // Usage: node dev.mjs
 import { createServer } from "node:http";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { extname, join, normalize } from "node:path";
-import stakes from "./api/stakes.js";
+import stakes from "./api/stakes.mjs";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const PORT = Number(process.env.PORT) || 8776;

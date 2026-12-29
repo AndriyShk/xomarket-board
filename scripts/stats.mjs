@@ -108,7 +108,7 @@ async function groupTraders() {
 // The most one trader had on one outcome at once over the last 24 hours, even if they have sold since. Markets come from
 // the traders' own feeds, because a buy that was a limit order is in no market's feed; convictions from the trades maco.mjs
 // keeps (`fills`), Pulse from its settled rounds. Private profiles (their feeds are empty) and bots are left out.
-// live.json carries what api/stakes.js needs to add the trades made since: the stakes with what is still held, and whom to ask.
+// live.json carries what api/stakes.mjs needs to add the trades made since: the stakes with what is still held, and whom to ask.
 const STAKES = 15, LIVE = 80, BUSY = 150; // more trades than BUSY in a day is a bot that isn't known as one yet
 const ask = (path) => getJSON(API + path).catch((e) => { if (/HTTP 404/.test(e.message)) return null; throw e; }); // renamed or deleted
 async function stakes() {

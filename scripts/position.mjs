@@ -1,4 +1,4 @@
-// What one trader has on one outcome, trade by trade, oldest first. Used by scripts/stats.mjs and api/stakes.js.
+// What one trader has on one outcome, trade by trade, oldest first. Used by scripts/stats.mjs and api/stakes.mjs.
 // { q, c: shares held and what they cost, p: the most that was on it at once, px: the average price then, at: when that was reached,
 //   last: the newest trade counted }. Buying and selling the same $35 all day is a $35 stake, not $560.
 export const position = () => ({ q: 0, c: 0, p: 0, px: 0, at: 0, last: 0 });

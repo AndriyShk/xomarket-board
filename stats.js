@@ -85,7 +85,7 @@
     data = await r.json();
     renderNumbers(); renderStakes(); renderTraders(); showUpdated();
   }
-  // the stakes on their own, twice a minute (api/stakes.js adds the trades made since the workflow's last run)
+  // the stakes on their own, twice a minute (api/stakes.mjs adds the trades made since the workflow's last run)
   let now = null, askedAt = 0;
   async function loadStakes() {
     if (BOX.hidden || document.hidden || Date.now() - askedAt < 20e3) return;
