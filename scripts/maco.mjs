@@ -76,8 +76,8 @@ const pool = async (items, n, fn) => {
 };
 // XO opens a market at /event/<its event's slug>, which is not the market's own slug (that one gives XO's 404).
 // The event's slug comes with a market's own record: asked once per market shown, then kept (`ev`, "" if XO has none).
-async function eventSlugs(ids, ev) {
-  const need = ids.filter((id) => !(id in ev)).slice(0, 150);
+async function eventSlugs(ids, ev, max = 150) {
+  const need = ids.filter((id) => !(id in ev)).slice(0, max);
   await pool(need, 4, async (id) => {
     try { const d = await getJSON(`${API}/markets/${id}`, 2); const m = d && (d.data || d); ev[id] = (m && (m.rootEventSlug || m.eventSlug)) || ""; }
     catch (e) { if (e instanceof Abort && /^Blocked/.test(e.message)) throw e; } // not answered: asked again next run
@@ -101,6 +101,9 @@ const EXCLUDE = new Set((cfg.exclude || []).map((u) => u.toLowerCase()));
 // markets: id -> { k: board, t: title, s: slug, i: image, st: status, v: volume, seen (ms), tr: [traders] }
 // days: "YYYY-MM-DD" -> { m: rows, c: rows }, kept after the day has left the window
 // meta: username -> [avatar, verified, colour]
+// fills: [ms, username, board, marketId, outcome, dollars (minus for a sale), shares, trade id] for the last day's trades, bots and
+//        private profiles left out: Stats' biggest stakes are made of them
+// events: how many separate events the open markets belong to (one football match is dozens of markets)
 let state = { from: start, conv: 0, users: {}, markets: {}, days: {}, meta: {} };
 try { state = { ...state, ...JSON.parse(await readFile(STATE, "utf8")) }; } catch (e) { if (e.code !== "ENOENT") throw e; }
 const FULL = !!process.env.FULL || start < state.from - DAY;
@@ -161,8 +164,16 @@ for (const m of listed.values()) {
 console.log(`${listed.size} open or just-resolved markets and convictions, ${settled} settled since the last run`);
 
 // ---------- 2. who traded them ----------
+// The first run with no `fills` looks a day back for them, three pages a market at most (deeper than that is bots).
+const seed = !state.fills, dayAgo = now - DAY, fresh = [];
+const fill = (b, mid, a, t) => {
+  const key = a.user && a.user.username && a.user.username.toLowerCase();
+  if (!key || EXCLUDE.has(key) || t <= dayAgo || (state.users[key] || {}).bot) return;
+  const sold = a.positionType === "SELL" ? -1 : 1;
+  fresh.push([t, key, b, +mid, (a.outcome && a.outcome.title) || "", r2(sold * (Number(a.volumeInUSD) || 0)), r2(sold * (Number(a.shareAmount) / 1e6 || 0)), a.id]);
+};
 // Markets: each one's trade feed, read only when its volume has moved since the last run.
-const busy = [...listed.values()].filter((m) => m.k === "m" && Number(m.totalVolumeInUSD || 0) !== state.markets[m.id].v);
+const busy = [...listed.values()].filter((m) => m.k === "m" && (Number(m.totalVolumeInUSD || 0) !== state.markets[m.id].v || (seed && state.markets[m.id].seen > dayAgo)));
 await pool(busy, 4, async (m) => {
   const mk = state.markets[m.id];
   let newest = mk.seen;
@@ -171,7 +182,9 @@ await pool(busy, 4, async (m) => {
     if (!d || !d.data || !d.data.length) break;
     for (const a of d.data) {
       const t = Date.parse(a.createdAt || a.executedAt);
-      if (t <= mk.seen) break outer;
+      if (t <= mk.seen && !(seed && page <= 3 && t > dayAgo)) break outer;
+      if (a.activityType === "USER_TRADE") fill("m", m.id, a, t);
+      if (t <= mk.seen) continue;
       newest = Math.max(newest, t);
       if (a.activityType === "USER_TRADE") trade(mk, saw(a.user));
     }
@@ -188,7 +201,9 @@ await pool(busy, 4, async (m) => {
     if (!d || !d.data || !d.data.length) break;
     for (const a of d.data) {
       const t = Date.parse(a.createdAt || a.executedAt);
-      if (t <= state.conv) break outer;
+      if (t <= state.conv && !(seed && t > dayAgo)) break outer;
+      if (a.activityType === "USER_TRADE" && a.market) fill("c", a.market.id, a, t);
+      if (t <= state.conv) continue;
       newest = Math.max(newest, t);
       if (a.activityType !== "USER_TRADE" || !a.market) continue;
       const mk = (state.markets[a.market.id] ??= { k: "c", t: a.market.title || "", s: a.market.slug || "", i: a.market.imageUrl || "", st: a.market.status || "ACTIVE", v: -1, seen: 0, tr: [] });
@@ -307,10 +322,14 @@ await pool(todo, 4, async (k) => {
 });
 
 // ---------- 3b. today's traders who may have gone private ----------
-const todayKey = dayKey(now);
-const onToday = Object.entries(state.users).filter(([, s]) => !s.p && !s.bot && now - (s.pchk || 0) > 30 * 6e4 && Object.values(s.ev).some((e) => dayKey(e[0]) === todayKey));
+const todayKey = dayKey(now), staked = new Set([...(state.fills || []), ...fresh].map((f) => f[1]));
+const onToday = Object.entries(state.users).filter(([, s]) => !s.p && !s.bot && now - (s.pchk || 0) > 30 * 6e4 && (Object.values(s.ev).some((e) => dayKey(e[0]) === todayKey) || staked.has(s.u.toLowerCase())));
 await pool(onToday, 4, async ([, s]) => { try { await checkPrivate(s, encodeURIComponent(s.u)); } catch (e) { if (!(e instanceof Abort) || /Blocked/.test(e.message)) throw e; } });
 if (onToday.some(([, s]) => s.p)) console.log(`went private: ${onToday.filter(([, s]) => s.p).map(([, s]) => s.u).join(", ")}`);
+
+// only now is it known who is private or a bot: their trades are never written down
+// (by id: new trades push a feed's pages along while it is read, and one can come up twice)
+state.fills = [...new Map([...(state.fills || []), ...fresh].map((f) => [f[7], f])).values()].filter(([t, u]) => t > dayAgo && state.users[u] && !state.users[u].p && !state.users[u].bot);
 
 // ---------- 4. drop what has left the window ----------
 for (const [k, s] of Object.entries(state.users)) {
@@ -501,6 +520,11 @@ for (const [slug, k] of Object.entries(state.contests)) {
 out.users = Object.fromEntries([...names].map((u) => [u, state.meta[u] || ["", 0, ""]]));
 state.ev ??= {};
 await eventSlugs([...marketsShown].filter((id) => state.markets[id]).map(String), state.ev);
+// the same slug says which event an open market belongs to; the first runs learn them a few hundred at a time
+const openIds = [...listed.values()].filter((m) => m.k === "m" && m.status === "ACTIVE").map((m) => String(m.id));
+await eventSlugs(openIds, state.ev, 300);
+if (openIds.filter((id) => !(id in state.ev)).length <= openIds.length * 0.02) state.events = new Set(openIds.map((id) => state.ev[id] || id)).size;
+out.m.events = state.events || null;
 out.markets = Object.fromEntries([...marketsShown].filter((id) => state.markets[id]).map((id) => { const m = state.markets[id]; return [id, [m.t, state.ev[id] || m.s, m.i]]; }));
 out.updatedAt = Date.now(); // when the run finished: a run on GitHub can take minutes
 

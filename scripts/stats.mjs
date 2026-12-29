@@ -1,5 +1,5 @@
 // The Stats tab's numbers: how many accounts XO has, the USDC on XO's chain, the open markets, today's liquidity pools.
-// Plus how traders do as a group (no names in it) and the biggest wins, from the boards' own day-by-day results.
+// Plus how traders do as a group (no names in it) and the day's biggest stakes, from what the boards collect.
 // The rest comes from public pages of XO's API and its block explorer. XO keeps no history of these, so each run
 // also updates today's row in `days`; that is what the growth figures are made of.
 // Usage: node scripts/stats.mjs   → data/stats/days.json
@@ -52,9 +52,10 @@ async function countAccounts(lastN) {
 
 // ---------- liquidity pools ----------
 // XO's list also has pools that are over; `active` says which still pay. Amounts are per day.
+// Per day = the whole budget over the program's days: XO's own daily figure for Pulse starts near zero at 00:00 UTC and climbs
 const num = (x) => (x == null ? null : Number(x));
 export const slimPool = (p) => {
-  const side = (s) => s && s.budgetTotal != null ? { on: !!s.active, day: num(s.dailyRate ?? s.dailyPool), total: num(s.budgetTotal), left: num(s.budgetRemaining), paid: num(s.distributed), from: s.programStartsAtMs, to: s.programEndsAtMs } : null;
+  const side = (s) => s && s.budgetTotal != null ? { on: !!s.active, day: s.durationDays ? num(s.budgetTotal) / s.durationDays : num(s.dailyRate ?? s.dailyPool), total: num(s.budgetTotal), left: num(s.budgetRemaining), paid: num(s.distributed), from: s.programStartsAtMs, to: s.programEndsAtMs } : null;
   const m = p.market, r = p.usdc || p.cp || {};
   return { id: m.id, t: m.title, c: m.category, s: m.rootEventSlug || m.eventSlug || "", i: m.imageUrl || "", y: m.type, usdc: side(p.usdc), cp: side(p.cp), dist: num(r.maxDistanceCents), rest: num(r.minOrderRestSeconds), min: num(r.minOrderSizeShares) };
 };
@@ -96,33 +97,44 @@ async function groupTraders() {
   return res;
 }
 
-// ---------- the biggest wins ----------
-// What one trader locked in on one market (or Pulse round) in one day; the boards list the same traders by name.
-// Rebuilt every time, so a profile that has gone private drops out here as it does there.
-const WINS = 15, WIN_DAYS = 56;
-async function biggestWins() {
-  const [maco, pulse] = await Promise.all([board("maco/state"), board("pulse/state")]), from = new Date(Date.parse(today) - (WIN_DAYS - 1) * 864e5).toISOString().slice(0, 10), all = [];
-  for (const [d, x] of Object.entries(maco.days)) for (const b of ["m", "c"]) for (const r of x[b] || []) all.push({ u: r[0], d, b, p: r[6], id: r[7] });
-  for (const [d, rows] of Object.entries(pulse.days)) for (const r of rows) all.push({ u: r[0], d, b: "p", p: r[7] });
-  const top = all.filter((w) => w.d >= from && w.p > 0).sort((a, b) => b.p - a.p).slice(0, WINS), known = new Map((old.wins || []).filter((w) => w.id && w.s).map((w) => [w.id, w]));
-  for (const w of top) {
-    [w.a, w.v, w.c] = (w.b === "p" ? pulse : maco).meta[w.u] || ["", 0, ""];
-    if (w.b === "p") { w.t = "BTC 5min Pulse"; continue; }
-    const k = known.get(w.id) || await getJSON(`${API}/markets/${w.id}`).then((m) => { m = m.data || m; return { t: m.title, i: m.imageUrl || "", s: m.rootEventSlug || m.eventSlug || "" }; });
-    w.t = k.t; w.i = k.i; w.s = k.s;
+// ---------- the biggest stakes ----------
+// What one trader put on one outcome over the last 24 hours, less what they sold of it again. Markets and convictions
+// come from the trades maco.mjs keeps (`fills`), Pulse from its settled rounds. Private profiles and bots are in neither.
+// At 98¢ or more (2¢ or less) next to nothing is at stake: that is settling up, not a bet.
+const STAKES = 15, BUSY = 150; // more trades than BUSY in a day is a bot that isn't known as one yet
+async function biggestStakes() {
+  const [maco, pulse] = await Promise.all([board("maco/state"), board("pulse/state")]), from = now - 864e5, sums = new Map(), count = {};
+  for (const [t, u, b, id, o, usd, shares] of maco.fills || []) {
+    if (t <= from) continue;
+    count[u] = (count[u] || 0) + 1;
+    const k = `${u}|${id}|${o}`, x = sums.get(k) || { u, b, id, o, p: 0, n: 0, at: 0 };
+    x.p += usd; x.n += shares; if (usd > 0) x.at = Math.max(x.at, t);
+    sums.set(k, x);
+  }
+  const all = [...sums.values()].filter((x) => count[x.u] <= BUSY && x.p >= 1 && x.n > 0 && x.p / x.n > 0.02 && x.p / x.n < 0.98).map((x) => ({ ...x, px: Math.round((x.p / x.n) * 1000) / 1000 }));
+  for (const [u, s] of Object.entries(pulse.users)) if (!s.p) for (const [id, [sec, , stake]] of Object.entries(s.r)) if (sec * 1000 > from && stake >= 1) all.push({ u, b: "p", id: +id, o: "", p: stake, at: sec * 1000 });
+  const top = all.sort((a, b) => b.p - a.p).slice(0, STAKES), known = new Map((old.stakes || []).filter((x) => x.s).map((x) => [x.id, x]));
+  for (const x of top) {
+    const who = (x.b === "p" ? pulse : maco).users[x.u];
+    x.u = who.u; x.a = who.a; x.c = who.c; x.p = Math.round(x.p * 100) / 100; delete x.n;
+    if (x.b === "p") { x.t = "BTC 5min Pulse"; continue; }
+    const k = known.get(x.id) || await getJSON(`${API}/markets/${x.id}`).then((m) => { m = m.data || m; return { t: m.title, i: m.imageUrl || "", s: m.rootEventSlug || m.eventSlug || "" }; });
+    // "Total Goals: Over/Under 2.5" says nothing without its match: the event's own name goes with it
+    if (k.e == null) k.e = k.s && x.b === "m" ? await getJSON(`${API}/v1/events/slug/${encodeURIComponent(k.s)}`).then((e) => (e.data && e.data.title) || "", () => "") : "";
+    x.t = k.t; x.i = k.i; x.s = k.s; x.e = k.e;
   }
   return top;
 }
 
 // each source on its own: one that fails keeps its last figures, the rest still update
 const out = { ...old };
-delete out.tx; delete out.txTotal; // shown at first, then dropped
+for (const k of ["tx", "txTotal", "wins"]) delete out[k]; // shown at first, then dropped
 const part = async (name, fn) => { try { await fn(); } catch (e) { console.log(`${name} skipped: ${e.message}`); } };
 await Promise.all([
   part("accounts", async () => { const a = await countAccounts(old.lastN); out.users = Math.max(a.id, old.users || 0); out.lastN = Math.max(a.n, old.lastN || 0); }),
   part("usdc", async () => { const t = await getJSON(`${CHAIN}/tokens/${USDC}`); out.usdc = Math.round(Number(t.total_supply) / 10 ** Number(t.decimals)); out.holders = Number(t.holders_count); }),
-  part("markets", async () => { const d = await board("maco/days"); out.open = [d.m.open, d.c.open]; }),
-  part("wins", async () => { out.wins = await biggestWins(); }),
+  part("markets", async () => { const d = await board("maco/days"); out.open = [d.m.open, d.c.open, d.m.events || null]; }),
+  part("stakes", async () => { out.stakes = await biggestStakes(); }),
   part("traders", async () => { out.traders = await groupTraders(); }),
   part("pools", async () => {
     const d = await getJSON(`${API}/public/liquidity-rewards/earning-pools`);
@@ -149,4 +161,4 @@ out.days = [...days.values()].sort((a, b) => (a.d < b.d ? -1 : 1)).slice(-KEEP);
 out.updatedAt = Date.now();
 await mkdir(DIR, { recursive: true });
 await writeFile(FILE, JSON.stringify(out));
-console.log(`Stats: ${out.users} accounts, $${out.usdc} USDC on ${out.holders} addresses, ${(out.open || [0])[0]} open markets, ${(out.wins || []).length} biggest wins, ${(out.pools || []).filter((p) => (p.usdc && p.usdc.on) || (p.cp && p.cp.on)).length} of ${(out.pools || []).length} pools live ($${sum("usdc")} and ${sum("cp")} CP a day), ${Math.round((Date.now() - now) / 1000)} s`);
+console.log(`Stats: ${out.users} accounts, $${out.usdc} USDC on ${out.holders} addresses, ${(out.open || [0])[0]} open markets, ${(out.stakes || []).length} biggest stakes, ${(out.pools || []).filter((p) => (p.usdc && p.usdc.on) || (p.cp && p.cp.on)).length} of ${(out.pools || []).length} pools live ($${sum("usdc")} and ${sum("cp")} CP a day), ${Math.round((Date.now() - now) / 1000)} s`);

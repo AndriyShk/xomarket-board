@@ -1131,12 +1131,19 @@
   & .totals { grid-template-columns: 1fr 1fr; }
   & .total:nth-child(3) { border-left: 0; }
   & .total:nth-child(n+3) { border-top: 1px solid var(--line); }
+  & .intro { padding: 28px; gap: 14px; }
+  & .intro .today { padding-top: 10px; }
+  & .intro .total { padding: 18px 20px; }
   & .total b { font-size: 24px; line-height: 1.25; display: block; white-space: nowrap; }
+  & .intro .total b { font-size: 28px; margin: 6px 0 4px; }
   & .total p { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   & .total p i { font-style: normal; font-weight: 600; color: var(--pos); }
   & .total p i.down { color: var(--neg); }
   & #st-lr:not(.sk) { white-space: normal; }
   & .total b .amt { display: inline-block; margin: 0 .45em 0 0; }
+  & .stk { text-align: right; min-width: 0; max-width: 130px; }
+  & .stk b { display: block; font-size: 15px; font-weight: 700; }
+  & .stk small { display: block; font-size: 12px; color: var(--ink-2); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .win .pic { font-size: 18px; border-radius: 10px; width: 40px; height: 40px; }
   /* traders by day: the day under the pointer is read out in the card's head */
   & .txh { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -1197,7 +1204,7 @@
     & .note { padding: 12px 16px 16px; }
   }
   @media (max-width: 860px) { & .wins-list { max-height: 372px; } & .hero, & .duo { grid-template-columns: minmax(0,1fr); } & .thead > small { flex-basis: 60%; } & .plot { height: 170px; flex: none; } }
-  @media (max-width: 480px) { & .total { padding: 12px 10px 12px 12px; } & .total small { font-size: 11.5px; } & .total b { font-size: 19px; } & .intro, & .wins, & .duo > .card { padding: 20px 16px; } & .total p { white-space: normal; } & .t3 .total { padding: 10px; } & .t3 .total p { font-size: 11.5px; } & .steps, & .stepx { column-gap: 3px; } & .stepx { font-size: 10px; } & .thead .seg { display: flex; flex: 1 1 100%; } & .thead .seg button { flex: 1 1 auto; padding: 0 4px; } }
+  @media (max-width: 480px) { & .total, & .intro .total { padding: 14px 10px 14px 14px; } & .stk { max-width: 96px; } & .total small { font-size: 11.5px; } & .total b { font-size: 19px; } & .intro .total b { font-size: 21px; } & .intro, & .wins, & .duo > .card { padding: 20px 16px; } & .total p { white-space: normal; } & .t3 .total { padding: 10px; } & .t3 .total p { font-size: 11.5px; } & .steps, & .stepx { column-gap: 3px; } & .stepx { font-size: 10px; } & .thead .seg { display: flex; flex: 1 1 100%; } & .thead .seg button { flex: 1 1 auto; padding: 0 4px; } }
   @media (max-width: 350px) { & .t3 .total { padding: 8px 6px; } & .t3 .total small { font-size: 10.5px; letter-spacing: -.01em; } & .t3 .total b { font-size: 16px; } & .stepx span { white-space: normal; } }
 }
 /* five tabs on a phone: the emoji sits over the word */
@@ -1609,19 +1616,19 @@
   <section class="hero">
     <div class="card intro">
       <h1><span class="h-emoji" aria-hidden="true">📈</span>XO Market in <em>numbers</em></h1>
-      <p class="lede">How many accounts there are, how much money is on XO, and what it pays for liquidity today.</p>
+      <p class="lede">Who's here, what's on the line, and what XO pays for it.</p>
       <div class="today">
         <div class="totals" aria-label="XO Market in numbers">
           <div class="total"><small>Accounts</small><b class="num sk" id="st-users">–</b><p id="st-users-n">&nbsp;</p></div>
           <div class="total"><small>USDC on XO</small><b class="num sk" id="st-usdc">–</b><p id="st-usdc-n">&nbsp;</p></div>
           <div class="total"><small>LP rewards a day</small><b class="num sk" id="st-lr">–</b><p id="st-lr-n">&nbsp;</p></div>
-          <div class="total"><small>Open markets</small><b class="num sk" id="st-open">–</b><p id="st-open-n">&nbsp;</p></div>
+          <div class="total"><small id="st-open-l">Open events</small><b class="num sk" id="st-open">–</b><p id="st-open-n">&nbsp;</p></div>
         </div>
       </div>
     </div>
     <div class="card wins">
-      <div class="wins-head"><b>Biggest wins</b><small>one market, one day · last 8 weeks</small></div>
-      <div class="wins-list" id="st-wins"><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div></div>
+      <div class="wins-head"><b>Biggest stakes</b><small>last 24 hours</small></div>
+      <div class="wins-list" id="st-stakes"><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div></div>
     </div>
   </section>
   <div class="sec-title thead">

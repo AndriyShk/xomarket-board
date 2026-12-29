@@ -9,7 +9,6 @@
   const dec = (v) => v.toLocaleString("en-US", v >= 1000 ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const day = (d) => { const x = new Date(typeof d === "string" ? d + "T00:00:00Z" : d); return `${MON[x.getUTCMonth()]} ${x.getUTCDate()}`; };
   const iso = (t) => new Date(t).toISOString().slice(0, 10);
-  const span = (ms) => { const m = Math.max(1, Math.round(ms / 6e4)); return m < 60 ? `${m} min` : `${Math.round(m / 60)} h`; };
   const ago = (t) => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const amt = (k, v, f = dec) => `<span class="amt"><img class="coin" src="/icons/${k === "cp" ? "cp.svg" : "usdc.png"}" alt="${k === "cp" ? "CP" : "USDC"}" title="${k === "cp" ? "CP" : "USDC"}" width="16" height="16">${f(v)}</span>`;
   const put = (id, html) => { $(id).innerHTML = html; $(id).classList.remove("sk"); };
@@ -19,9 +18,10 @@
 
   let data = null, pools = null, poolsAt = 0, tab = "live";
 
+  // Per day = the whole budget over the program's days: XO's own daily figure for Pulse starts near zero at 00:00 UTC and climbs
   // XO's pool in the few fields shown here (scripts/stats.mjs writes the same ones)
   const num = (x) => (x == null ? null : Number(x));
-  const side = (s) => (s && s.budgetTotal != null ? { on: !!s.active, day: num(s.dailyRate ?? s.dailyPool), total: num(s.budgetTotal), left: num(s.budgetRemaining), paid: num(s.distributed), from: s.programStartsAtMs, to: s.programEndsAtMs } : null);
+  const side = (s) => (s && s.budgetTotal != null ? { on: !!s.active, day: s.durationDays ? num(s.budgetTotal) / s.durationDays : num(s.dailyRate ?? s.dailyPool), total: num(s.budgetTotal), left: num(s.budgetRemaining), paid: num(s.distributed), from: s.programStartsAtMs, to: s.programEndsAtMs } : null);
   const slim = (p) => {
     const m = p.market, r = p.usdc || p.cp || {};
     return { id: m.id, t: m.title, c: m.category, s: m.rootEventSlug || m.eventSlug || "", i: m.imageUrl || "", y: m.type, usdc: side(p.usdc), cp: side(p.cp), dist: num(r.maxDistanceCents), rest: num(r.minOrderRestSeconds), min: num(r.minOrderSizeShares) };
@@ -35,24 +35,27 @@
     const now = data[k], was = (data.days || []).find((x) => x.d === iso(Date.parse(data.days[data.days.length - 1].d) - DAY));
     if (now == null || !was || was[k] == null || now === was[k]) return "";
     const d = now - was[k];
-    return `<i class="${d < 0 ? "down" : ""}">${d < 0 ? "−" : "+"}${money ? "$" : ""}${int(Math.abs(d))} today</i> · `;
+    return `<i class="${d < 0 ? "down" : ""}">${d < 0 ? "−" : "+"}${money ? "$" : ""}${int(Math.abs(d))} today</i>`;
   }
 
   function renderNumbers() {
-    if (data.users) { put("users", int(data.users)); put("users-n", growth("users") + "idle ones included"); }
-    if (data.usdc) { put("usdc", "$" + int(data.usdc)); put("usdc-n", growth("usdc", true) + `${int(data.holders)} addresses`); }
-    if (data.open) { put("open", int(data.open[0])); put("open-n", `and ${int(data.open[1])} convictions`); }
+    if (data.users) { put("users", int(data.users)); put("users-n", growth("users") || "idle ones included"); }
+    if (data.usdc) { put("usdc", "$" + int(data.usdc)); put("usdc-n", growth("usdc", true) || `${int(data.holders)} addresses`); }
+    if (data.open) { const [m, c, events] = data.open; $("open-l").textContent = events ? "Open events" : "Open markets"; put("open", int(events || m)); put("open-n", events ? `${int(m)} markets in them` : `and ${int(c)} convictions`); }
   }
 
-  function renderWins() {
-    if (!data.wins) return;
-    const at = $("wins").scrollTop; // a refresh must not jump the list back to the top
-    $("wins").innerHTML = data.wins.map((w) => {
-      const href = w.b === "p" ? `https://app.xo.market/pulse?${REF}` : `https://app.xo.market/event/${encodeURIComponent(w.s)}?market=${w.id}&${REF}`;
-      const pic = w.b === "p" ? '<span class="pic btc">₿</span>' : w.i ? `<img class="pic" src="${esc(w.i)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="pic"></span>';
-      return `<a class="win" href="${href}" target="_blank" rel="noopener">${pic}<span style="min-width:0"><span class="t">${esc(w.t)}</span><span class="by">${face(w)}<span>${esc(w.u)} · ${day(w.d)}</span></span></span><span class="p num pos">+$${int(w.p)}</span></a>`;
-    }).join("");
-    $("wins").scrollTop = at;
+  function renderStakes() {
+    if (!data.stakes) return;
+    const list = data.stakes.filter((x) => Date.now() - x.at < DAY), at = $("stakes").scrollTop; // a refresh must not jump the list back to the top
+    $("stakes").innerHTML = list.length ? list.map((x) => {
+      const href = x.b === "p" ? `https://app.xo.market/pulse?${REF}` : `https://app.xo.market/event/${encodeURIComponent(x.s)}?market=${x.id}&${REF}`;
+      const pic = x.b === "p" ? '<span class="pic btc">₿</span>' : x.i ? `<img class="pic" src="${esc(x.i)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="pic"></span>';
+      const on = x.o ? `${esc(x.o)}${x.b === "m" ? ` at ${Math.round(x.px * 100)}¢` : ""}` : "";
+      // a match's side markets don't name the match: "Everton vs. Manchester City: Total Goals…"
+      const [home, away] = (x.e || "").split(/ vs\.? /i), name = away && !(x.t.includes(home) || x.t.includes(away)) ? `${x.e}: ${x.t}` : x.t;
+      return `<a class="win" href="${href}" target="_blank" rel="noopener">${pic}<span style="min-width:0"><span class="t">${esc(name)}</span><span class="by">${face(x)}<span>${esc(x.u)} · ${ago(x.at)}</span></span></span><span class="stk"><b class="num">$${int(x.p)}</b><small class="num">${on}</small></span></a>`;
+    }).join("") : '<div class="wins-empty">No stakes in the last 24 hours yet.</div>';
+    $("stakes").scrollTop = at;
   }
 
   // one bar a day; the day under the pointer is read out in the card's head, the average when there is none
@@ -117,7 +120,7 @@
     const done = pools.filter((p) => !isLive(p) && (p.usdc || p.cp)).sort((a, b) => paid(b, "usdc") - paid(a, "usdc"));
     const u = total(live, "usdc"), c = total(live, "cp");
     put("lr", (u ? amt("usdc", u, u < 10 ? dec : int) : "") + (c ? amt("cp", c, c < 10 ? dec : int) : "") || "None");
-    put("lr-n", live.length ? `${live.length} live pool${live.length > 1 ? "s" : ""} · resets in ${span(DAY - (Date.now() % DAY))}` : "no live pools now");
+    put("lr-n", live.length ? `${live.length} live pool${live.length > 1 ? "s" : ""}` : "no live pools now");
     $("tabs").innerHTML = [["live", "Live", live.length], ["done", "Ended", done.length]].map(([id, name, n]) => `<button class="tab" role="tab" data-t="${id}" aria-selected="${tab === id}">${name} · ${n}</button>`).join("");
     movePill($("tabs"), '[aria-selected="true"]');
     const pic = (p) => (p.y === 3 ? '<span class="pic btc">₿</span>' : p.i ? `<img class="pic" src="${esc(p.i)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="pic">💧</span>');
@@ -147,7 +150,7 @@
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     data = await r.json();
     if (!pools) pools = data.pools || null;
-    renderNumbers(); renderWins(); renderTraders(); renderPools(); showUpdated();
+    renderNumbers(); renderStakes(); renderTraders(); renderPools(); showUpdated();
   }
   async function loadPools() {
     const r = await fetch(POOLS, { cache: "no-store" });
