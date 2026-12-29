@@ -4,6 +4,7 @@ name: board
 #   maco/days.json + maco/state.json    Markets, Convictions, Contests   (scripts/maco.mjs, at most every ~10 minutes)
 #   pulse/days.json + pulse/state.json  Pulse                            (scripts/pulse.mjs, every run)
 #   stats/days.json                     Stats                            (scripts/stats.mjs, every run)
+#   stats/prices.json                   what every market was priced at, day by day (scripts/prices.mjs, hourly)
 # GitHub's own schedule is unreliable (for a new repo it may not fire at all), so each run starts the next one,
 # 5 minutes after it began; the schedule, a push to main and api/nudge.js only restart the chain if it ever breaks.
 # Extra chains merge: the concurrency group keeps one run going and one waiting, and a waiting run that is replaced
@@ -30,7 +31,10 @@ jobs:
       - name: Restore the last published data
         run: |
           mkdir -p data
-          if git fetch --depth=1 origin data 2>/dev/null; then git archive FETCH_HEAD | tar -x -C data; fi
+          # prices.json can't be worked out again: if the branch is there but can't be read, stop, or an empty record would replace it
+          got=; for i in 1 2 3; do git fetch --depth=1 origin data && got=1 && break; sleep $((i * 5)); done
+          if [ -n "$got" ]; then git archive FETCH_HEAD | tar -x -C data
+          else code=0; git ls-remote --exit-code --heads origin data >/dev/null || code=$?; [ "$code" = 2 ] || exit 1; fi
           rm -f data/vercel.json
           ls -R data
       - name: Pulse
@@ -50,10 +54,14 @@ jobs:
         continue-on-error: true
         timeout-minutes: 3
         run: node scripts/stats.mjs
+      - name: Prices
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node scripts/prices.mjs
       - name: Publish to the data branch
         run: |
           mkdir -p pub/maco pub/pulse pub/stats
-          for f in maco/days.json maco/state.json pulse/days.json pulse/state.json stats/days.json; do
+          for f in maco/days.json maco/state.json pulse/days.json pulse/state.json stats/days.json stats/prices.json; do
             [ -f "data/$f" ] && cp "data/$f" "pub/$f"
           done
           cd pub
