@@ -14,6 +14,9 @@
   const amt = (k, v, f = dec) => `<span class="amt"><img class="coin" src="/icons/${k === "cp" ? "cp.svg" : "usdc.png"}" alt="${k === "cp" ? "CP" : "USDC"}" title="${k === "cp" ? "CP" : "USDC"}" width="16" height="16">${f(v)}</span>`;
   const put = (id, html) => { $(id).innerHTML = html; $(id).classList.remove("sk"); };
 
+  // XO's X pictures come without the part they all share; anything else is a full address
+  const face = (w) => `<span class="av sm" style="background:${/^#[0-9a-f]{6}$/i.test(w.c) ? w.c : "#a293ff"}">${esc((w.u[0] || "?").toUpperCase())}${w.a ? `<img src="${esc(/^https?:/.test(w.a) ? w.a : "https://pbs.twimg.com/profile_images/" + w.a)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`;
+
   let data = null, pools = null, poolsAt = 0, tab = "live";
 
   // XO's pool in the few fields shown here (scripts/stats.mjs writes the same ones)
@@ -38,13 +41,18 @@
   function renderNumbers() {
     if (data.users) { put("users", int(data.users)); put("users-n", growth("users") + "idle ones included"); }
     if (data.usdc) { put("usdc", "$" + int(data.usdc)); put("usdc-n", growth("usdc", true) + `${int(data.holders)} addresses`); }
-    const tx = data.tx || [], last = tx[tx.length - 1];
-    if (!last) return;
-    put("tx", int(last[1]));
-    put("tx-n", `${day(last[0])} · ${(data.txTotal / 1e6).toFixed(1)}M in all`);
-    const show = tx.slice(-31);
-    $("txs").textContent = `last ${show.length} full days, UTC`;
-    bars("plot", show, "txv", "txd", "x0", "x1", "Transactions");
+    if (data.open) { put("open", int(data.open[0])); put("open-n", `and ${int(data.open[1])} convictions`); }
+  }
+
+  function renderWins() {
+    if (!data.wins) return;
+    const at = $("wins").scrollTop; // a refresh must not jump the list back to the top
+    $("wins").innerHTML = data.wins.map((w) => {
+      const href = w.b === "p" ? `https://app.xo.market/pulse?${REF}` : `https://app.xo.market/event/${encodeURIComponent(w.s)}?market=${w.id}&${REF}`;
+      const pic = w.b === "p" ? '<span class="pic btc">₿</span>' : w.i ? `<img class="pic" src="${esc(w.i)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="pic"></span>';
+      return `<a class="win" href="${href}" target="_blank" rel="noopener">${pic}<span style="min-width:0"><span class="t">${esc(w.t)}</span><span class="by">${face(w)}<span>${esc(w.u)} · ${day(w.d)}</span></span></span><span class="p num pos">+$${int(w.p)}</span></a>`;
+    }).join("");
+    $("wins").scrollTop = at;
   }
 
   // one bar a day; the day under the pointer is read out in the card's head, the average when there is none
@@ -139,7 +147,7 @@
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     data = await r.json();
     if (!pools) pools = data.pools || null;
-    renderNumbers(); renderTraders(); renderPools(); showUpdated();
+    renderNumbers(); renderWins(); renderTraders(); renderPools(); showUpdated();
   }
   async function loadPools() {
     const r = await fetch(POOLS, { cache: "no-store" });

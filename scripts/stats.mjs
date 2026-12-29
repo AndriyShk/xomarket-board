@@ -1,5 +1,5 @@
-// The Stats tab's numbers: how many accounts XO has, the USDC on XO's chain, its transactions, today's liquidity pools.
-// Plus how traders do as a group, worked out from the boards' own day-by-day results (no names in it).
+// The Stats tab's numbers: how many accounts XO has, the USDC on XO's chain, the open markets, today's liquidity pools.
+// Plus how traders do as a group (no names in it) and the biggest wins, from the boards' own day-by-day results.
 // The rest comes from public pages of XO's API and its block explorer. XO keeps no history of these, so each run
 // also updates today's row in `days`; that is what the growth figures are made of.
 // Usage: node scripts/stats.mjs   → data/stats/days.json
@@ -21,6 +21,8 @@ async function getJSON(url) {
   }
 }
 
+const now = Date.now(), today = new Date(now).toISOString().slice(0, 10);
+const board = async (f) => JSON.parse(await readFile(new URL(`../data/${f}.json`, import.meta.url), "utf8")); // the boards' files, built just before
 let old = {};
 try { old = JSON.parse(await readFile(FILE, "utf8")); } catch {} // the first run has none
 
@@ -62,8 +64,7 @@ export const slimPool = (p) => {
 // bots are already out of them. Whole days only. A result is what positions closed in the period made or lost.
 const WEEKS = [7, 28, 56], EDGES = [-100, -10, -1, 1, 10, 100]; // EDGES: the steps of the results chart, in dollars
 async function groupTraders() {
-  const read = async (f) => JSON.parse(await readFile(new URL(`../data/${f}/state.json`, import.meta.url), "utf8")).days;
-  const [maco, pulse] = await Promise.all([read("maco"), read("pulse")]);
+  const [maco, pulse] = (await Promise.all([board("maco/state"), board("pulse/state")])).map((x) => x.days);
   const dayAt = (i) => new Date(Date.parse(today) - i * 864e5).toISOString().slice(0, 10); // 1 = yesterday
   const rowsOf = (d, b) => (b === "p" ? pulse[d] : (maco[d] || {})[b]) || [];
   const collect = (boards, from, to) => { // username -> [result, days seen]
@@ -95,18 +96,33 @@ async function groupTraders() {
   return res;
 }
 
+// ---------- the biggest wins ----------
+// What one trader locked in on one market (or Pulse round) in one day; the boards list the same traders by name.
+// Rebuilt every time, so a profile that has gone private drops out here as it does there.
+const WINS = 15, WIN_DAYS = 56;
+async function biggestWins() {
+  const [maco, pulse] = await Promise.all([board("maco/state"), board("pulse/state")]), from = new Date(Date.parse(today) - (WIN_DAYS - 1) * 864e5).toISOString().slice(0, 10), all = [];
+  for (const [d, x] of Object.entries(maco.days)) for (const b of ["m", "c"]) for (const r of x[b] || []) all.push({ u: r[0], d, b, p: r[6], id: r[7] });
+  for (const [d, rows] of Object.entries(pulse.days)) for (const r of rows) all.push({ u: r[0], d, b: "p", p: r[7] });
+  const top = all.filter((w) => w.d >= from && w.p > 0).sort((a, b) => b.p - a.p).slice(0, WINS), known = new Map((old.wins || []).filter((w) => w.id && w.s).map((w) => [w.id, w]));
+  for (const w of top) {
+    [w.a, w.v, w.c] = (w.b === "p" ? pulse : maco).meta[w.u] || ["", 0, ""];
+    if (w.b === "p") { w.t = "BTC 5min Pulse"; continue; }
+    const k = known.get(w.id) || await getJSON(`${API}/markets/${w.id}`).then((m) => { m = m.data || m; return { t: m.title, i: m.imageUrl || "", s: m.rootEventSlug || m.eventSlug || "" }; });
+    w.t = k.t; w.i = k.i; w.s = k.s;
+  }
+  return top;
+}
+
 // each source on its own: one that fails keeps its last figures, the rest still update
-const now = Date.now(), today = new Date(now).toISOString().slice(0, 10), out = { ...old };
+const out = { ...old };
+delete out.tx; delete out.txTotal; // shown at first, then dropped
 const part = async (name, fn) => { try { await fn(); } catch (e) { console.log(`${name} skipped: ${e.message}`); } };
 await Promise.all([
   part("accounts", async () => { const a = await countAccounts(old.lastN); out.users = Math.max(a.id, old.users || 0); out.lastN = Math.max(a.n, old.lastN || 0); }),
   part("usdc", async () => { const t = await getJSON(`${CHAIN}/tokens/${USDC}`); out.usdc = Math.round(Number(t.total_supply) / 10 ** Number(t.decimals)); out.holders = Number(t.holders_count); }),
-  part("transactions", async () => {
-    const c = (await getJSON(`${CHAIN}/stats/charts/transactions`)).chart_data, tx = new Map(old.tx || []);
-    for (const x of c) if (x.date < today && x.transactions_count != null) tx.set(x.date, x.transactions_count); // whole days only
-    out.tx = [...tx].sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-KEEP);
-    out.txTotal = Number((await getJSON(`${CHAIN}/stats`)).total_transactions);
-  }),
+  part("markets", async () => { const d = await board("maco/days"); out.open = [d.m.open, d.c.open]; }),
+  part("wins", async () => { out.wins = await biggestWins(); }),
   part("traders", async () => { out.traders = await groupTraders(); }),
   part("pools", async () => {
     const d = await getJSON(`${API}/public/liquidity-rewards/earning-pools`);
@@ -133,4 +149,4 @@ out.days = [...days.values()].sort((a, b) => (a.d < b.d ? -1 : 1)).slice(-KEEP);
 out.updatedAt = Date.now();
 await mkdir(DIR, { recursive: true });
 await writeFile(FILE, JSON.stringify(out));
-console.log(`Stats: ${out.users} accounts, $${out.usdc} USDC on ${out.holders} addresses, ${(out.tx || []).length} days of transactions, ${(out.pools || []).filter((p) => (p.usdc && p.usdc.on) || (p.cp && p.cp.on)).length} of ${(out.pools || []).length} pools live ($${sum("usdc")} and ${sum("cp")} CP a day), ${Math.round((Date.now() - now) / 1000)} s`);
+console.log(`Stats: ${out.users} accounts, $${out.usdc} USDC on ${out.holders} addresses, ${(out.open || [0])[0]} open markets, ${(out.wins || []).length} biggest wins, ${(out.pools || []).filter((p) => (p.usdc && p.usdc.on) || (p.cp && p.cp.on)).length} of ${(out.pools || []).length} pools live ($${sum("usdc")} and ${sum("cp")} CP a day), ${Math.round((Date.now() - now) / 1000)} s`);
