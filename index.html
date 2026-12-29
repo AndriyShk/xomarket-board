@@ -1125,52 +1125,39 @@
 }
 </style>
 <style>
-/* ---------- Stats (#app-s); cards, totals and tabs are the site's own ---------- */
+/* ---------- Stats (#app-s): the site's own cards, totals, rows and sizes; only what no other tab has is here ---------- */
 #app-s {
-  & .hero { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
   & .totals { grid-template-columns: 1fr 1fr; }
-  & .total:nth-child(3) { border-left: 0; }
-  & .total:nth-child(n+3) { border-top: 1px solid var(--line); }
-  & .intro { padding: 28px; gap: 14px; }
-  & .intro .today { padding-top: 10px; }
-  & .intro .total { padding: 18px 20px; }
-  & .total b { font-size: 24px; line-height: 1.25; display: block; white-space: nowrap; }
-  & .intro .total b { font-size: 28px; margin: 6px 0 4px; }
-  & .total p { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  & .total b { display: block; line-height: 1.35; }
+  & .total p { font-size: 12.5px; color: var(--ink-2); }
   & .total p i { font-style: normal; font-weight: 600; color: var(--pos); }
   & .total p i.down { color: var(--neg); }
   & .stk { text-align: right; min-width: 0; max-width: 130px; }
   & .stk b { display: block; font-size: 15px; font-weight: 700; }
-  & .stk small { display: block; font-size: 12px; color: var(--ink-2); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  & .win .pic { font-size: 18px; border-radius: 10px; width: 40px; height: 40px; }
-  /* traders: a row of filters, then everyone who closed a position */
-  & .thead { align-items: center; flex-wrap: wrap; margin: 24px 0 0; gap: 8px 10px; }
-  & .thead > small { flex: 1; min-width: 0; }
-  & .money { margin-top: 12px; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
-  & .money h2 { font-size: 16px; font-weight: 600; }
-  & .say { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font-size: 15px; color: var(--ink-2); margin-top: -6px; }
-  & .say b { font-size: 34px; line-height: 1.15; font-weight: 700; color: var(--ink); white-space: nowrap; }
+  & .stk small { display: block; font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .pic.btc { background: #f7931a; color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 700; }
   /* a bar of how many won, broke even and lost, then who they are */
-  & .split { display: flex; gap: 2px; height: 10px; }
-  & .split i { min-width: 3px; background: var(--ink-3); }
+  & .split { display: flex; gap: 2px; height: 10px; margin: 16px 0; }
+  & .split i { min-width: 3px; border-radius: 0; background: var(--ink-3); }
   & .split i:first-child { border-radius: 5px 0 0 5px; } & .split i:last-child { border-radius: 0 5px 5px 0; } & .split i:only-child { border-radius: 5px; }
-  & .split .w, & h3 .w { background: var(--pos); } & .split .l, & h3 .l { background: var(--neg); }
+  & .split .w, & .sides .w { background: var(--pos); } & .split .l, & .sides .l { background: var(--neg); }
   & .sides { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 32px; }
-  & .sides h3 { font-size: 13px; font-weight: 600; margin-bottom: 6px; white-space: nowrap; }
-  & .sides h3 i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; }
-  & .sides h3 span { font-weight: 500; color: var(--ink-2); margin-left: 3px; }
-  & .people { height: 247px; /* half a row at the end shows that the list goes on */ overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; margin-right: -8px; padding-right: 8px; }
-  & .person { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 0 8px; align-items: center; min-height: 38px; font-size: 13px; color: inherit; text-decoration: none; border-bottom: 1px solid var(--line-soft); }
+  & .sides b { white-space: nowrap; }
+  & .sides b i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; }
+  & .people { height: 344px; /* half a row at the end shows that the list goes on */ margin-top: 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  & .person { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 0 10px; align-items: center; min-height: 53px; padding-right: 8px; color: inherit; text-decoration: none; border-bottom: 1px solid var(--line-soft); }
   & .person:last-child { border-bottom: 0; }
-  & .person > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .person > span:nth-child(2) { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & a.person:hover > span:nth-child(2) { text-decoration: underline; }
-  & .person b { font-weight: 600; color: var(--pos); } & .person b.neg { color: var(--neg); }
-  & .people p { font-size: 13px; color: var(--ink-2); padding: 8px 0; }
-  & .pic { object-fit: cover; background: var(--control); display: grid; place-items: center; font-weight: 700; }
-  & .pic.btc { background: #f7931a; color: #fff; }
-  & p.upd { margin: 14px 0 24px; text-align: center; font-size: 12.5px; }
-  @media (max-width: 860px) { & .wins-list { max-height: 372px; } & .hero { grid-template-columns: minmax(0,1fr); } & .thead > small { flex-basis: 60%; } }
-  @media (max-width: 480px) { & .total, & .intro .total { padding: 14px 10px 14px 14px; } & .stk { max-width: 96px; } & .total small { font-size: 11.5px; } & .total b { font-size: 19px; } & .intro .total b { font-size: 21px; } & .intro, & .wins, & .money { padding: 20px 16px; } & .total p { white-space: normal; } & .say { font-size: 14px; } & .say b { font-size: 30px; } & .sides { gap: 14px; } & .person { grid-template-columns: auto minmax(0,1fr); min-height: 48px; align-content: center; } & .person .av { grid-row: span 2; } & .person b { grid-column: 2; line-height: 1.3; } & .people { height: 264px; } & .thead .seg { display: flex; flex: 1 1 100%; } & .thead .seg button { flex: 1 1 auto; padding: 0 4px; } }
+  & .person b { font-size: 15px; font-weight: 700; color: var(--pos); } & .person b.neg { color: var(--neg); }
+  & .people p { font-size: 13px; color: var(--ink-3); padding: 18px 4px; }
+  @media (max-width: 860px) { & .wins-list { max-height: 372px; } & .stk { max-width: 220px; } }
+  @media (max-width: 480px) {
+    & .stk { max-width: 96px; }
+    & .race-ctl { flex-wrap: wrap; } & .race-ctl .seg { flex: 1 1 100%; }
+    & .sides { gap: 14px; }
+    & .person { grid-template-columns: auto minmax(0,1fr); align-content: center; gap: 0 8px; } & .person .av { grid-row: span 2; } & .person b { grid-column: 2; font-size: 14px; line-height: 1.3; }
+  }
 }
 /* five tabs on a phone: the emoji sits over the word */
 @media (max-width: 440px) {
@@ -1583,9 +1570,12 @@
       <h1><span class="h-emoji" aria-hidden="true">📈</span>XO Market in <em>numbers</em></h1>
       <p class="lede">Who's here, and what's on the line.</p>
       <div class="today">
-        <div class="totals" aria-label="XO Market in numbers">
+        <div class="today-head"><b>Right now</b><small id="st-upd"></small></div>
+        <div class="totals" aria-label="Accounts and money">
           <div class="total"><small>Accounts</small><b class="num sk" id="st-users">–</b><p id="st-users-n">&nbsp;</p></div>
           <div class="total"><small>USDC on XO</small><b class="num sk" id="st-usdc">–</b><p id="st-usdc-n">&nbsp;</p></div>
+        </div>
+        <div class="totals" aria-label="Open to bet on">
           <div class="total"><small id="st-open-l">Open events</small><b class="num sk" id="st-open">–</b><p id="st-open-n">&nbsp;</p></div>
           <div class="total"><small>Convictions</small><b class="num sk" id="st-conv">–</b><p>open now</p></div>
         </div>
@@ -1596,21 +1586,23 @@
       <div class="wins-list" id="st-stakes"><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div></div>
     </div>
   </section>
-  <div class="sec-title thead">
-    <h2>Traders</h2><small id="st-who">public profiles only, no bots</small>
-    <div class="seg" id="st-tb" role="group" aria-label="Board"><button data-v="all">All</button><button data-v="m">Markets</button><button data-v="c">Convictions</button><button data-v="p">Pulse</button></div>
-    <div class="seg" id="st-tw" role="group" aria-label="Period"><button data-v="7">1 week</button><button data-v="28">4 weeks</button><button data-v="56">8 weeks</button></div>
-  </div>
-  <section class="card money">
-    <h2>Who makes money?</h2>
-    <p class="say"><b class="num sk" id="st-w-up">–</b><span id="st-w-say">&nbsp;</span></p>
+  <section class="card race money">
+    <div class="race-head">
+      <div>
+        <h2>Who makes money?</h2>
+        <p id="st-who">Public profiles only, no bots.</p>
+      </div>
+      <div class="race-ctl">
+        <div class="seg" id="st-tb" role="group" aria-label="Board"><button data-v="all">All</button><button data-v="m">Markets</button><button data-v="c">Convictions</button><button data-v="p">Pulse</button></div>
+        <div class="seg" id="st-tw" role="group" aria-label="Period"><button data-v="7">1 week</button><button data-v="28">4 weeks</button><button data-v="56">8 weeks</button></div>
+      </div>
+    </div>
     <div class="split" id="st-split" role="img" aria-label="Traders by result"></div>
     <div class="sides">
-      <div><h3><i class="w"></i>Made money <span class="num" id="st-won-n"></span></h3><div class="people" id="st-won"><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div></div></div>
-      <div><h3><i class="l"></i>Lost <span class="num" id="st-lost-n"></span></h3><div class="people" id="st-lost"><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div></div></div>
+      <div><div class="today-head"><b><i class="w"></i>Made money</b><small class="num" id="st-won-n"></small></div><div class="people" id="st-won"><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div></div></div>
+      <div><div class="today-head"><b><i class="l"></i>Lost</b><small class="num" id="st-lost-n"></small></div><div class="people" id="st-lost"><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div></div></div>
     </div>
   </section>
-  <p class="upd" id="st-upd"></p>
 </main>
 </div>
 

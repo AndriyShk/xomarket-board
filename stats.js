@@ -10,7 +10,7 @@
   const put = (id, html) => { $(id).innerHTML = html; $(id).classList.remove("sk"); };
 
   // XO's X pictures come without the part they all share; anything else is a full address
-  const face = (w) => `<span class="av sm" style="background:${/^#[0-9a-f]{6}$/i.test(w.c) ? w.c : "#a293ff"}">${esc((w.u[0] || "?").toUpperCase())}${w.a ? `<img src="${esc(/^https?:/.test(w.a) ? w.a : "https://pbs.twimg.com/profile_images/" + w.a)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`;
+  const face = (w, size = "sm") => `<span class="av ${size}" style="background:${/^#[0-9a-f]{6}$/i.test(w.c) ? w.c : "#a293ff"}">${esc((w.u[0] || "?").toUpperCase())}${w.a ? `<img src="${esc(/^https?:/.test(w.a) ? w.a : "https://pbs.twimg.com/profile_images/" + w.a)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`;
 
   let data = null;
 
@@ -51,9 +51,8 @@
     }
     const set = data && data.traders && data.traders[board], t = set && set[weeks];
     if (!t) return;
-    $("who").textContent = `${int(t.n)} ${t.n === 1 ? "person" : "people"} closed a position · public profiles only, no bots`;
     const even = t.n - t.up - t.down;
-    put("w-up", `${int(t.up)} of ${int(t.n)}`); $("w-say").textContent = `traders made money${even ? `, ${int(even)} broke even` : ""}`;
+    $("who").textContent = `${int(t.up)} of ${int(t.n)} traders made money${even ? `, ${int(even)} broke even` : ""}. Public profiles only, no bots.`;
     $("split").innerHTML = [["w", t.up], ["", even], ["l", t.down]].map(([c, n]) => (n ? `<i class="${c}" style="flex:${n}"></i>` : "")).join("");
     $("split").setAttribute("aria-label", `${int(t.up)} made money, ${int(t.down)} lost, ${int(even)} broke even`);
     $("won-n").textContent = int(t.up); $("lost-n").textContent = int(t.down);
@@ -61,7 +60,7 @@
       // half a cent either way is even, as in the counts
       const row = ([i, v]) => {
         const [u, a, c] = data.traders.who[i], x = Math.abs(v);
-        return `<a class="person" href="https://app.xo.market/profile/${encodeURIComponent(u)}?${REF}" target="_blank" rel="noopener" title="${esc(u)}">${face({ u, a, c })}<span>${esc(u)}</span><b class="num${v < 0 ? " neg" : ""}">${v < 0 ? "−" : "+"}$${x >= 1000 ? int(x) : x.toFixed(2)}</b></a>`;
+        return `<a class="person" href="https://app.xo.market/profile/${encodeURIComponent(u)}?${REF}" target="_blank" rel="noopener" title="${esc(u)}">${face({ u, a, c }, "")}<span>${esc(u)}</span><b class="num${v < 0 ? " neg" : ""}">${v < 0 ? "−" : "+"}$${x >= 1000 ? int(x) : x.toFixed(2)}</b></a>`;
       };
       const fill = (id, rows, none) => {
         const key = `${board}|${weeks}`, box = $(id), at = box.dataset.key === key ? box.scrollTop : 0; // a refresh must not jump the list back to the top
@@ -74,7 +73,7 @@
   $("tb").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { board = b.dataset.v; renderTraders(); } });
   $("tw").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { weeks = b.dataset.v; renderTraders(); } });
 
-  const showUpdated = () => { if (data) { const late = Date.now() - data.updatedAt > 30 * 6e4; $("upd").textContent = `Updated ${ago(data.updatedAt)}${late ? " · some figures delayed" : ""}`; $("upd").classList.toggle("late", late); } };
+  const showUpdated = () => { if (data) { const late = Date.now() - data.updatedAt > 30 * 6e4; $("upd").textContent = `updated ${ago(data.updatedAt)}${late ? " · some figures delayed" : ""}`; $("upd").classList.toggle("late", late); } };
 
   async function loadData() {
     const r = await fetch("/api/data?b=stats", { cache: "no-store" });
