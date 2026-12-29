@@ -7,6 +7,7 @@
   const int = (v) => Math.round(v).toLocaleString("en-US");
   const iso = (t) => new Date(t).toISOString().slice(0, 10);
   const ago = (t) => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  const brief = (t) => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? "now" : m < 60 ? `${m}m` : `${Math.round(m / 60)}h`; };
   const put = (id, html) => { $(id).innerHTML = html; $(id).classList.remove("sk"); };
 
   // XO's X pictures come without the part they all share; anything else is a full address
@@ -30,15 +31,17 @@
   }
 
   function renderStakes() {
-    if (!data.stakes) return;
-    const list = data.stakes.filter((x) => Date.now() - x.at < DAY), at = $("stakes").scrollTop; // a refresh must not jump the list back to the top
+    const from = now && now.stakes ? now.stakes : data && data.stakes; // the live list, or the workflow's while that isn't there
+    if (!from) return;
+    $("live").innerHTML = now && now.live && Date.now() - now.at < 3 * 6e4 ? '<span class="on">live</span> · last 24 hours' : "last 24 hours";
+    const list = from.filter((x) => Date.now() - x.at < DAY), at = $("stakes").scrollTop; // a refresh must not jump the list back to the top
     $("stakes").innerHTML = list.length ? list.map((x) => {
       const href = x.b === "p" ? `https://app.xo.market/pulse?${REF}` : `https://app.xo.market/event/${encodeURIComponent(x.s)}?market=${x.id}&${REF}`;
       const pic = x.b === "p" ? '<span class="pic btc">₿</span>' : x.i ? `<img class="pic" src="${esc(x.i)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="pic"></span>';
-      const on = x.o ? `${esc(x.o)}${x.b === "m" ? ` at ${Math.round(x.px * 100)}¢` : ""}` : "";
+      const on = x.o ? `<span>${esc(x.o)}</span>${x.b === "m" ? `<i>at ${Math.round(x.px * 100)}¢</i>` : ""}` : "";
       // a match's side markets don't name the match: "Everton vs. Manchester City: Total Goals…"
       const [home, away] = (x.e || "").split(/ vs\.? /i), name = away && !(x.t.includes(home) || x.t.includes(away)) ? `${x.e}: ${x.t}` : x.t;
-      return `<a class="win" href="${href}" target="_blank" rel="noopener">${pic}<span style="min-width:0"><span class="t">${esc(name)}</span><span class="by">${face(x)}<span>${esc(x.u)} · ${ago(x.at)}</span></span></span><span class="stk"><b class="num">$${int(x.p)}</b><small class="num">${on}</small></span></a>`;
+      return `<a class="win" href="${href}" target="_blank" rel="noopener">${pic}<span style="min-width:0"><span class="t">${esc(name)}</span><span class="by">${face(x)}<span>${esc(x.u)}</span><i title="${ago(x.at)}${x.z ? ", sold since" : ""}">· ${brief(x.at)}${x.z ? " · sold" : ""}</i></span></span><span class="stk"><b class="num">$${int(x.p)}</b><small class="num">${on}</small></span></a>`;
     }).join("") : '<div class="wins-empty">No stakes in the last 24 hours yet.</div>';
     $("stakes").scrollTop = at;
   }
@@ -82,6 +85,21 @@
     data = await r.json();
     renderNumbers(); renderStakes(); renderTraders(); showUpdated();
   }
+  // the stakes on their own, twice a minute (api/stakes.js adds the trades made since the workflow's last run)
+  let now = null, askedAt = 0;
+  async function loadStakes() {
+    if (BOX.hidden || document.hidden || Date.now() - askedAt < 20e3) return;
+    askedAt = Date.now();
+    try {
+      const r = await fetch("/api/stakes");
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      now = await r.json();
+    } catch (e) { console.log("stakes:", e.message); if (now && Date.now() - now.at > 10 * 6e4) now = null; }
+    renderStakes();
+  }
+  setInterval(loadStakes, 3e4);
+  document.addEventListener("visibilitychange", loadStakes);
+
   let loadedAt = 0;
   function load() {
     if (BOX.hidden || document.hidden || Date.now() - loadedAt < 20e3) return;
@@ -91,5 +109,5 @@
   setInterval(load, 6e4);
   document.addEventListener("visibilitychange", load);
   window.addEventListener("resize", () => { if (BOX.hidden) return; for (const id of ["tb", "tw"]) movePill($(id), '[aria-pressed="true"]'); });
-  window.StatsApp = { route() { load(); renderTraders(); } };
+  window.StatsApp = { route() { load(); loadStakes(); renderTraders(); } };
 })();

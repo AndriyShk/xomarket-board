@@ -1159,7 +1159,12 @@
   & .v i.down { color: var(--neg); background: var(--neg-soft); }
   & .stk { text-align: right; min-width: 0; max-width: 130px; }
   & .stk b { display: block; font-size: 15px; font-weight: 700; }
-  & .stk small { display: block; font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .stk small { display: flex; justify-content: flex-end; gap: 4px; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+  & .stk small span { overflow: hidden; text-overflow: ellipsis; min-width: 0; } /* a long name is cut, never the price */
+  & .stk small i { font-style: normal; flex: none; }
+  & .win .by i { font-style: normal; flex: none; }
+  & .wins-head .on { color: var(--pos); font-weight: 600; }
+  & .wins-head .on::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--pos); margin-right: 5px; vertical-align: 1px; }
   & .pic.btc { background: #f7931a; color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 700; }
   /* a bar of how many won, broke even and lost, then who they are */
   & .split { display: flex; gap: 2px; height: 10px; margin: 16px 0; }
@@ -1604,7 +1609,7 @@
       </div>
     </div>
     <div class="card wins">
-      <div class="wins-head"><b>Biggest stakes</b><small>last 24 hours</small></div>
+      <div class="wins-head"><b>Biggest stakes</b><small id="st-live">last 24 hours</small></div>
       <div class="wins-list" id="st-stakes"><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div></div>
     </div>
   </section>

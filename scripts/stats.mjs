@@ -2,8 +2,9 @@
 // Plus who is up and who is down (public profiles, no bots) and the day's biggest stakes, from what the boards collect.
 // The rest comes from public pages of XO's API and its block explorer. XO keeps no history of these, so each run
 // also updates today's row in `days`; that is what the growth figures are made of.
-// Usage: node scripts/stats.mjs   → data/stats/days.json
+// Usage: node scripts/stats.mjs   → data/stats/days.json, data/stats/live.json
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { biggest, feed, isStake, position, row, shown, trade } from "./position.mjs";
 
 const API = "https://api-mainnet.xo.market/api", CHAIN = "https://explorer-mainnet.xo.market/api/v2";
 const USDC = "0x80c12230ce677e6f304027a14780Edd2A829ab0c"; // Bridged USDC (XO)
@@ -104,45 +105,56 @@ async function groupTraders() {
 }
 
 // ---------- the biggest stakes ----------
-// What one trader put on one outcome over the last 24 hours, less what they sold of it again. Markets and convictions
-// come from the trades maco.mjs keeps (`fills`), Pulse from its settled rounds. Private profiles and bots are in neither.
-// At 98¢ or more (2¢ or less) next to nothing is at stake: that is settling up, not a bet.
-const STAKES = 15, BUSY = 150; // more trades than BUSY in a day is a bot that isn't known as one yet
-async function biggestStakes() {
-  const [maco, pulse] = await Promise.all([board("maco/state"), board("pulse/state")]), from = now - 864e5, sums = new Map(), count = {};
-  for (const [t, u, b, id, o, usd, shares] of maco.fills || []) {
-    if (t <= from) continue;
-    count[u] = (count[u] || 0) + 1;
-    const k = `${u}|${id}|${o}`, x = sums.get(k) || { u, b, id, o, p: 0, n: 0, at: 0 };
-    x.p += usd; x.n += shares; if (usd > 0) x.at = Math.max(x.at, t);
-    sums.set(k, x);
+// The most one trader had on one outcome at once over the last 24 hours, even if they have sold since. Markets come from
+// the traders' own feeds, because a buy that was a limit order is in no market's feed; convictions from the trades maco.mjs
+// keeps (`fills`), Pulse from its settled rounds. Private profiles (their feeds are empty) and bots are left out.
+// live.json carries what api/stakes.js needs to add the trades made since: the stakes with what is still held, and whom to ask.
+const STAKES = 15, LIVE = 80, BUSY = 150; // more trades than BUSY in a day is a bot that isn't known as one yet
+const ask = (path) => getJSON(API + path).catch((e) => { if (/HTTP 404/.test(e.message)) return null; throw e; }); // renamed or deleted
+async function stakes() {
+  const [maco, pulse] = await Promise.all([board("maco/state"), board("pulse/state")]), from = now - 864e5, week = now - 7 * 864e5;
+  const all = [], busy = [], people = [], fills = (maco.fills || []).filter((f) => f[0] > from), who = new Set();
+  let sum = 0;
+  // whoever bought or sold in the last day, or had a result in the last week
+  const recent = new Set(fills.map((f) => f[1]));
+  for (const [k, u] of Object.entries(maco.users)) if (Object.values(u.ev || {}).some((e) => e[0] > week)) recent.add(k);
+  const queue = [...recent].filter((k) => maco.users[k] && !maco.users[k].p && !maco.users[k].bot);
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let k; (k = queue.shift()); ) {
+      const u = maco.users[k], trades = await feed(ask, u.u, from);
+      if (trades.length > BUSY) { busy.push(k); continue; }
+      people.push({ u: u.u, a: u.a, c: u.c });
+      const mine = new Map();
+      for (const f of trades.reverse()) {
+        const { t, buy, n, px } = f, key = `${f.a.marketId}|${f.o}`;
+        if (!mine.has(key)) mine.set(key, row(u, f));
+        trade(mine.get(key).x, t, buy, n, px);
+        if (buy && px > 0.02 && px < 0.98) { sum += n * px; who.add(k); }
+      }
+      all.push(...mine.values());
+    }
+  }));
+  const conv = new Map();
+  for (const [t, k, b, id, o, usd, shares] of fills.filter((f) => f[2] === "c").sort((a, b) => a[0] - b[0])) {
+    const u = maco.users[k], m = maco.markets[id] || {}, key = `${k}|${id}|${o}`, px = Math.abs(usd / shares);
+    if (!u || u.p || u.bot || busy.includes(k)) continue;
+    if (!conv.has(key)) conv.set(key, { u: u.u, a: u.a, c: u.c, b, id, o, t: m.t || "", i: m.i || "", s: (maco.ev || {})[id] || m.s || "", e: "", x: position() });
+    trade(conv.get(key).x, t, usd > 0, Math.abs(shares), px);
+    if (usd > 0 && px > 0.02 && px < 0.98) { sum += usd; who.add(k); }
   }
-  const all = [...sums.values()].filter((x) => count[x.u] <= BUSY && x.p >= 1 && x.n > 0 && x.p / x.n > 0.02 && x.p / x.n < 0.98).map((x) => ({ ...x, px: Math.round((x.p / x.n) * 1000) / 1000 }));
-  for (const [u, s] of Object.entries(pulse.users)) if (!s.p) for (const [id, [sec, , stake]] of Object.entries(s.r)) if (sec * 1000 > from && stake >= 1) all.push({ u, b: "p", id: +id, o: "", p: stake, at: sec * 1000 });
-  const top = all.sort((a, b) => b.p - a.p).slice(0, STAKES), known = new Map((old.stakes || []).filter((x) => x.s).map((x) => [x.id, x]));
-  for (const x of top) {
-    const who = (x.b === "p" ? pulse : maco).users[x.u];
-    x.u = who.u; x.a = who.a; x.c = who.c; x.p = Math.round(x.p * 100) / 100; delete x.n;
-    if (x.b === "p") { x.t = "BTC 5min Pulse"; continue; }
-    const k = known.get(x.id) || await getJSON(`${API}/markets/${x.id}`).then((m) => { m = m.data || m; return { t: m.title, i: m.imageUrl || "", s: m.rootEventSlug || m.eventSlug || "" }; });
-    // "Total Goals: Over/Under 2.5" says nothing without its match: the event's own name goes with it
-    if (k.e == null) k.e = k.s && x.b === "m" ? await getJSON(`${API}/v1/events/slug/${encodeURIComponent(k.s)}`).then((e) => (e.data && e.data.title) || "", () => "") : "";
-    x.t = k.t; x.i = k.i; x.s = k.s; x.e = k.e;
+  all.push(...conv.values());
+  for (const [k, s] of Object.entries(pulse.users)) if (!s.p) for (const [id, [sec, , stake]] of Object.entries(s.r)) {
+    if (sec * 1000 <= from || !(stake > 0)) continue;
+    sum += stake; who.add(k);
+    all.push({ u: s.u, a: s.a, c: s.c, b: "p", id: +id, o: "", t: "BTC 5min Pulse", x: { ...position(), p: stake, px: 0.5, at: sec * 1000, q: 1, c: stake } });
   }
-  return top;
+  const top = all.filter((r) => r.x.p >= 1 && isStake(r.x)).sort((a, b) => biggest(a.x, b.x)).slice(0, LIVE);
+  await mkdir(DIR, { recursive: true });
+  await writeFile(new URL("live.json", DIR), JSON.stringify({ at: now, stakes: top, people }));
+  return { stakes: top.slice(0, STAKES).map(shown), staked: [Math.round(sum), who.size] };
 }
 
-// ---------- the last 24 hours, and who is on a run ----------
-// Staked: everything people put in over 24 hours (public profiles, no bots; 98¢ and up is settling up, as above).
-async function stakedToday() {
-  const [maco, pulse] = await Promise.all([board("maco/state"), board("pulse/state")]), from = now - 864e5, count = {}, who = new Set();
-  const fills = (maco.fills || []).filter((f) => f[0] > from);
-  for (const [, u] of fills) count[u] = (count[u] || 0) + 1;
-  let sum = 0;
-  for (const [, u, , , , usd, shares] of fills) if (usd > 0 && count[u] <= BUSY && usd / shares > 0.02 && usd / shares < 0.98) { sum += usd; who.add(u); }
-  for (const [u, s] of Object.entries(pulse.users)) if (!s.p) for (const [sec, , stake] of Object.values(s.r)) if (sec * 1000 > from && stake > 0) { sum += stake; who.add(u); }
-  return [Math.round(sum), who.size];
-}
+// ---------- who is on a run ----------
 // The longest run still going: days traded in a row that each made $1 or more, the last of them within a week.
 async function bestStreak() {
   const states = await Promise.all([board("maco/state"), board("pulse/state")]), [maco, pulse] = states.map((x) => x.days), days = new Map();
@@ -171,8 +183,7 @@ await Promise.all([
   part("accounts", async () => { const a = await countAccounts(old.lastN); out.users = Math.max(a.id, old.users || 0); out.lastN = Math.max(a.n, old.lastN || 0); }),
   part("usdc", async () => { const t = await getJSON(`${CHAIN}/tokens/${USDC}`); out.usdc = Math.round(Number(t.total_supply) / 10 ** Number(t.decimals)); out.holders = Number(t.holders_count); }),
   part("markets", async () => { const d = await board("maco/days"); out.open = [d.m.open, d.c.open, d.m.events || null]; }),
-  part("stakes", async () => { out.stakes = await biggestStakes(); }),
-  part("staked", async () => { out.staked = await stakedToday(); }),
+  part("stakes", async () => { Object.assign(out, await stakes()); }),
   part("streak", async () => { out.streak = await bestStreak(); }),
   part("traders", async () => { out.traders = await groupTraders(); }),
   part("pools", async () => {

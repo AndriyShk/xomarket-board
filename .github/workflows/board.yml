@@ -4,6 +4,7 @@ name: board
 #   maco/days.json + maco/state.json    Markets, Convictions, Contests   (scripts/maco.mjs, at most every ~10 minutes)
 #   pulse/days.json + pulse/state.json  Pulse                            (scripts/pulse.mjs, every run)
 #   stats/days.json                     Stats                            (scripts/stats.mjs, every run)
+#   stats/live.json                    what api/stakes.js starts from to keep the biggest stakes live
 #   stats/prices.json                   what every market was priced at, day by day (scripts/prices.mjs, hourly)
 # GitHub's own schedule is unreliable (for a new repo it may not fire at all), so each run starts the next one,
 # 5 minutes after it began; the schedule, a push to main and api/nudge.js only restart the chain if it ever breaks.
@@ -61,7 +62,7 @@ jobs:
       - name: Publish to the data branch
         run: |
           mkdir -p pub/maco pub/pulse pub/stats
-          for f in maco/days.json maco/state.json pulse/days.json pulse/state.json stats/days.json stats/prices.json; do
+          for f in maco/days.json maco/state.json pulse/days.json pulse/state.json stats/days.json stats/live.json stats/prices.json; do
             [ -f "data/$f" ] && cp "data/$f" "pub/$f"
           done
           cd pub
