@@ -25,7 +25,8 @@
   function renderNumbers() {
     if (data.users) { put("users", int(data.users)); put("users-n", growth("users") || "idle ones included"); }
     if (data.usdc) { put("usdc", "$" + int(data.usdc)); put("usdc-n", growth("usdc", true) || `${int(data.holders)} addresses`); }
-    if (data.open) { const [m, c, events] = data.open; $("open-l").textContent = events ? "Open events" : "Open markets"; put("open", int(events || m)); put("open-n", events ? `${int(m)} markets in them` : "open now"); put("conv", int(c)); }
+    if (data.staked) { const [usd, n] = data.staked; put("staked", "$" + int(usd)); put("staked-n", `by ${int(n)} ${n === 1 ? "person" : "people"}`); }
+    if (data.streak !== undefined) { const [u, n, sum] = data.streak || []; put("streak", u ? `${n} days` : "–"); put("streak-n", u ? `<i>+$${int(sum)}</i> · ${esc(u)}` : "nobody on a run"); }
   }
 
   function renderStakes() {

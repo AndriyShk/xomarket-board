@@ -132,6 +132,37 @@ async function biggestStakes() {
   return top;
 }
 
+// ---------- the last 24 hours, and who is on a run ----------
+// Staked: everything people put in over 24 hours (public profiles, no bots; 98¢ and up is settling up, as above).
+async function stakedToday() {
+  const [maco, pulse] = await Promise.all([board("maco/state"), board("pulse/state")]), from = now - 864e5, count = {}, who = new Set();
+  const fills = (maco.fills || []).filter((f) => f[0] > from);
+  for (const [, u] of fills) count[u] = (count[u] || 0) + 1;
+  let sum = 0;
+  for (const [, u, , , , usd, shares] of fills) if (usd > 0 && count[u] <= BUSY && usd / shares > 0.02 && usd / shares < 0.98) { sum += usd; who.add(u); }
+  for (const [u, s] of Object.entries(pulse.users)) if (!s.p) for (const [sec, , stake] of Object.values(s.r)) if (sec * 1000 > from && stake > 0) { sum += stake; who.add(u); }
+  return [Math.round(sum), who.size];
+}
+// The longest run still going: days traded in a row that each made $1 or more, the last of them within a week.
+async function bestStreak() {
+  const states = await Promise.all([board("maco/state"), board("pulse/state")]), [maco, pulse] = states.map((x) => x.days), days = new Map();
+  const hidden = (u) => states.some((s) => { const x = s.users[u.toLowerCase()]; return x && (x.p || x.bot); });
+  for (const d of new Set([...Object.keys(maco), ...Object.keys(pulse)])) {
+    if (d >= today) continue; // today isn't over
+    for (const r of [...((maco[d] || {}).m || []), ...((maco[d] || {}).c || []), ...(pulse[d] || [])]) { if (hidden(r[0])) continue; const x = days.get(r[0]) || {}; x[d] = (x[d] || 0) + r[1]; days.set(r[0], x); }
+  }
+  const week = new Date(Date.parse(today) - 7 * 864e5).toISOString().slice(0, 10);
+  let best = null;
+  for (const [u, x] of days) {
+    const seen = Object.keys(x).sort().reverse();
+    if (seen[0] < week) continue;
+    let n = 0, sum = 0;
+    for (const d of seen) { if (x[d] < 1) break; n++; sum += x[d]; }
+    if (n > 1 && (!best || n > best[1] || (n === best[1] && sum > best[2]))) best = [u, n, Math.round(sum * 100) / 100];
+  }
+  return best;
+}
+
 // each source on its own: one that fails keeps its last figures, the rest still update
 const out = { ...old };
 for (const k of ["tx", "txTotal", "wins"]) delete out[k]; // shown at first, then dropped
@@ -141,6 +172,8 @@ await Promise.all([
   part("usdc", async () => { const t = await getJSON(`${CHAIN}/tokens/${USDC}`); out.usdc = Math.round(Number(t.total_supply) / 10 ** Number(t.decimals)); out.holders = Number(t.holders_count); }),
   part("markets", async () => { const d = await board("maco/days"); out.open = [d.m.open, d.c.open, d.m.events || null]; }),
   part("stakes", async () => { out.stakes = await biggestStakes(); }),
+  part("staked", async () => { out.staked = await stakedToday(); }),
+  part("streak", async () => { out.streak = await bestStreak(); }),
   part("traders", async () => { out.traders = await groupTraders(); }),
   part("pools", async () => {
     const d = await getJSON(`${API}/public/liquidity-rewards/earning-pools`);

@@ -1129,7 +1129,7 @@
 #app-s {
   & .totals { grid-template-columns: 1fr 1fr; }
   & .total b { display: block; line-height: 1.35; }
-  & .total p { font-size: 12.5px; color: var(--ink-2); }
+  & .total p { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   & .total p i { font-style: normal; font-weight: 600; color: var(--pos); }
   & .total p i.down { color: var(--neg); }
   & .stk { text-align: right; min-width: 0; max-width: 130px; }
@@ -1153,7 +1153,7 @@
   & .people p { font-size: 13px; color: var(--ink-3); padding: 18px 4px; }
   @media (max-width: 860px) { & .wins-list { max-height: 372px; } & .stk { max-width: 220px; } }
   @media (max-width: 480px) {
-    & .stk { max-width: 96px; }
+    & .stk { max-width: 96px; } & .total p { white-space: normal; }
     & .race-ctl { flex-wrap: wrap; } & .race-ctl .seg { flex: 1 1 100%; }
     & .sides { gap: 14px; }
     & .person { grid-template-columns: auto minmax(0,1fr); align-content: center; gap: 0 8px; } & .person .av { grid-row: span 2; } & .person b { grid-column: 2; font-size: 14px; line-height: 1.3; }
@@ -1575,9 +1575,9 @@
           <div class="total"><small>Accounts</small><b class="num sk" id="st-users">–</b><p id="st-users-n">&nbsp;</p></div>
           <div class="total"><small>USDC on XO</small><b class="num sk" id="st-usdc">–</b><p id="st-usdc-n">&nbsp;</p></div>
         </div>
-        <div class="totals" aria-label="Open to bet on">
-          <div class="total"><small id="st-open-l">Open events</small><b class="num sk" id="st-open">–</b><p id="st-open-n">&nbsp;</p></div>
-          <div class="total"><small>Convictions</small><b class="num sk" id="st-conv">–</b><p>open now</p></div>
+        <div class="totals" aria-label="Trading">
+          <div class="total"><small>Staked in 24h</small><b class="num sk" id="st-staked">–</b><p id="st-staked-n">&nbsp;</p></div>
+          <div class="total"><small>Winning streak</small><b class="num sk" id="st-streak">–</b><p id="st-streak-n">&nbsp;</p></div>
         </div>
       </div>
     </div>
