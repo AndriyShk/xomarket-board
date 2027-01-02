@@ -779,8 +779,6 @@
   & .live-head b { display: block; font-size: 16px; font-weight: 600; line-height: 1.2; }
   & .live-head .btc-lg.eth { background: #3c3c3d; } & .live-head .btc-lg.sol { background: #101014; } & .live-head .btc-lg svg { width: 24px; height: 24px; }
   & .live-pick { display: flex; gap: 8px; } & .live-pick .seg { flex: 2 1 0; } & .live-pick .seg:first-child { flex-grow: 3; } & .live-pick .seg button { flex: 1 1 0; }
-  /* how soon the card goes on to the next round by itself */
-  & .live-pick .turning button[aria-pressed="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 2px; height: 2px; border-radius: 2px; background: linear-gradient(var(--up), var(--up)) left / calc(var(--turn, 0) * 100%) 100% no-repeat var(--control); transition: background-size 1s linear; }
   & .chip .coins { display: inline-flex; gap: 3px; } & .chip .coins > * { width: 14px; height: 14px; border-radius: 4px; display: grid; place-items: center; } & .chip .coins svg { width: 11px; height: 11px; }
   & .chip .eth { background: #3c3c3d; } & .chip .sol { background: #101014; }
   & .live-dot { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--up-text); }
@@ -3665,9 +3663,8 @@ async function loadRound(startT) {
 const TURN = 4, PICKED = 15, ORDER = ["BTC5", "ETH5", "SOL5", "BTC15", "ETH15", "SOL15"];
 const liveCard = BOX.querySelector(".card.live");
 let turned = 0, nextUp = null, inView = false; // turned: seconds this round has been on the card
-const paintTurn = () => $("l-coins").style.setProperty("--turn", Math.max(0, Math.min(1, turned / TURN)));
 const canHover = window.matchMedia("(hover: hover)");
-function restTurn() { turned = 0; nextUp = null; paintTurn(); }
+function restTurn() { turned = 0; nextUp = null; }
 const after = (kind) => ORDER[(ORDER.indexOf(kind) + 1) % ORDER.length];
 const partsOf = (kind) => { const [, c, m] = kind.match(/^([A-Z]+)(\d+)$/); return [c, +m]; };
 function getReady(kind) {
@@ -3682,7 +3679,6 @@ function turnTick() {
   if (!inView || document.hidden || holding || LEN - (Date.now() % LEN) < 5e3 || liveCard.querySelector(".result.show")) return;
   if (liveCard.querySelector(canHover.matches ? ".sides a:hover, .sides a:focus-visible" : ".sides a:focus-visible")) return;
   turned++;
-  paintTurn();
   if (turned >= TURN - 2 && !nextUp) getReady(after(pairCoin + pairMins));
   if (turned < TURN || !nextUp) return;
   if (nextUp.ok == null) { if (turned < TURN + 4) return; nextUp.ok = false; } // no answer for too long: don't get stuck on it
@@ -3695,7 +3691,6 @@ function turnTick() {
 }
 liveCard.addEventListener("pointerdown", () => { if (turned > 0) restTurn(); }); // never changes under a finger
 new IntersectionObserver((seen) => { inView = seen[seen.length - 1].isIntersecting; if (!inView) restTurn(); }, { threshold: 0.3 }).observe(liveCard);
-$("l-coins").classList.add("turning");
 setInterval(turnTick, 1000);
 setInterval(tickRound, 1000);
 
