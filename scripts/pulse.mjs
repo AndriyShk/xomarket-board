@@ -1,5 +1,5 @@
 // Builds data/pulse/days.json, the Pulse page's data, from the public XO Data API.
-// XO has no public leaderboard, so this walks the BTC 5min Pulse rounds in the window, collects who traded them,
+// XO has no public leaderboard, so this walks the Pulse rounds in the window (BTC, ETH and SOL, 5 and 15 minutes), collects who traded them,
 // reads each trader's own per-round PnL from their public portfolio, and ranks every UTC day.
 // Usage: node scripts/pulse.mjs            incremental: new rounds + traders active lately
 //        FULL=1 node scripts/pulse.mjs     rebuild the whole window from scratch
@@ -7,6 +7,7 @@
 import { writeFile, readFile, rename, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname } from "node:path";
+import { kindOf } from "./position.mjs";
 
 const API = "https://api-mainnet.xo.market/api";
 const path = (p) => fileURLToPath(new URL(p, import.meta.url));
@@ -14,7 +15,7 @@ const CONFIG = path("../config/pulse.json");
 const STATE = path("../data/pulse/state.json");
 const OUT = path("../data/pulse/days.json");
 const DAY = 864e5;
-const ROUND = 5 * 6e4; // a Pulse round lasts five minutes
+const ROUND = 5 * 6e4; // the shortest Pulse round, five minutes (a 15-minute one starts on a quarter, so this finds its day too)
 const RECENT = 3 * DAY; // traders seen this recently are re-checked on every run (limit-order fills leave no public trade)
 const MAX_PAGES = 40; // activity pages per round
 const SPARK = 96; // points in each trader's PnL line for today (the race chart)
@@ -109,14 +110,14 @@ const inEvent = (exp) => !!event && exp - ROUND >= evStart && exp <= evEnd;
 
 // ---------- state ----------
 // users: lowercase username -> { u, a (avatar), v (verified), c (rooster colour), p (private),
-//                                r: { marketId: [expiresSec, pnl, stake] }, f: { marketId: takerFees } }
+//                                r: { marketId: [expiresSec, pnl, stake, kind] }, f: { marketId: takerFees } }
 // rounds: marketId -> [expiresSec, volumeUSD] for every traded round in the window
 // days: "YYYY-MM-DD" (UTC) -> that day's ranking, kept after the day has left the window
 // meta: username -> [avatar, verified, colour], so old days can still show who it was
 let state = { from: start, scanned: 0, users: {}, rounds: {}, days: {}, meta: {} };
 try { state = { ...state, ...JSON.parse(await readFile(STATE, "utf8")) }; } catch (e) { if (e.code !== "ENOENT") throw e; }
 const FULL = !!process.env.FULL || start < state.from - ROUND; // the window now starts before what we have
-if (FULL) state = { from: start, scanned: 0, users: {}, rounds: {}, days: state.days, meta: state.meta, events: state.events, official: state.official, officialSlug: state.officialSlug, board: state.board, cvol: state.cvol, stakes: state.stakes }; // the day record and the kept contests survive a rebuild
+if (FULL) state = { from: start, scanned: 0, users: {}, rounds: {}, days: state.days, meta: state.meta, events: state.events, official: state.official, officialSlug: state.officialSlug, board: state.board, cvol: state.cvol }; // the day record and the kept contests survive a rebuild
 state.events ??= {};
 // XO's board, the score record and the volume estimates belong to one contest: a new one starts them afresh
 if (event && event.slug && state.officialSlug !== event.slug) {
@@ -185,7 +186,6 @@ const roundPnl = (m) => (m.positions || []).reduce((sum, p) => sum + Number(p.to
 // What was put on a round: every share bought times the average entry price, fees aside. The round's own `totalStake` is only what
 // is still held, and goes to 0 once a win is paid out or the shares are sold.
 const roundStake = (m) => (m.positions || []).reduce((sum, p) => sum + (p.settledSharesBought != null && p.entryPrice != null ? (Number(p.settledSharesBought) * Number(p.entryPrice)) / 1e6 : Number(p.costBasis || 0) / 1e6), 0);
-const REDO = !state.stakes; // once: until 2026-12-29 the stakes kept were `totalStake`, so every round is read again
 
 // The portfolio is XO's own per-round PnL, and unlike the trade feed it includes limit-order (maker) fills.
 async function refresh(key, all) {
@@ -213,10 +213,10 @@ async function refresh(key, all) {
       const exp = Date.parse(m.expiresAt);
       if (exp - ROUND < start) { old++; continue; }
       if (m.status !== "CLOSED" && m.status !== "RESOLVED") continue; // still open: not settled yet
-      const rec = [exp / 1000, r4(roundPnl(m)), r4(roundStake(m))];
+      const rec = [exp / 1000, r4(roundPnl(m)), r4(roundStake(m)), kindOf(m.title)];
       if (!rec[1] && !rec[2]) continue; // an order that never filled
       const prev = s.r[m.id];
-      if (!prev || prev[1] !== rec[1] || prev[2] !== rec[2]) changed++;
+      if (!prev || prev[1] !== rec[1] || prev[2] !== rec[2] || prev[3] !== rec[3]) changed++;
       s.r[m.id] = rec;
     }
     // newest first: done once a page is entirely before the window, or (when topping up) brings nothing new
@@ -226,7 +226,7 @@ async function refresh(key, all) {
 for (const k of Object.keys(state.users)) if (EXCLUDE.has(k)) delete state.users[k];
 const todo = Object.keys(state.users).filter((k) => {
   const s = state.users[k];
-  if (FULL || REDO || dirty.has(k)) return true;
+  if (FULL || dirty.has(k)) return true;
   if (!Object.keys(s.r).length) return true; // not loaded yet, or private: a profile can be made public at any time
   const last = Math.max(0, ...Object.values(s.r).map((x) => x[0])) * 1000;
   return now - last < RECENT;
@@ -234,7 +234,7 @@ const todo = Object.keys(state.users).filter((k) => {
 console.log(`Refreshing ${todo.length} of ${Object.keys(state.users).length} traders`);
 let done = 0;
 await pool(todo, 4, async (k) => {
-  await refresh(k, FULL || REDO);
+  await refresh(k, FULL);
   if (++done % 200 === 0) { console.log(`…${done} traders`); if (hub) state.hub = hub;
 await write(STATE, state); }
 });
@@ -283,24 +283,6 @@ for (const [k, users] of perDay) {
   // row: [username, pnl, volume, rounds, wins, losses, best streak, best round]
   state.days[k] = [...users].map(([u, a]) => [u, r2(a.pnl), r2(a.vol), a.rounds, a.wins, a.losses, a.bestStreak, r2(a.best)])
     .sort((a, b) => b[1] - a[1] || b[2] - a[2]);
-}
-// the days that have left the window: only their volume is worked out again
-if (REDO) {
-  const old = Object.keys(state.days).filter((k) => Date.parse(k + "T00:00:00Z") < start).sort(), from = Date.parse(old[0] + "T00:00:00Z");
-  const names = [...new Set(old.flatMap((k) => state.days[k].map((r) => r[0])))];
-  let fixed = 0;
-  if (old.length) await pool(names, 4, async (u) => {
-    const sums = {};
-    for (let page = 1; ; page++) {
-      const d = await getJSON(`${API}/profiles/${encodeURIComponent(u)}/portfolio?marketScope=onlyClobPulse&sortBy=createdAt&sortOrder=DESC&page=${page}&take=500`);
-      if (!d || !d.data || !d.data.length) break;
-      for (const m of d.data) if (m.status === "CLOSED" || m.status === "RESOLVED") { const k = dayOf(Date.parse(m.expiresAt) / 1000); sums[k] = (sums[k] || 0) + roundStake(m); }
-      if (!d.meta || !d.meta.hasNextPage || d.data.every((m) => Date.parse(m.expiresAt) < from)) break;
-    }
-    for (const k of old) for (const r of state.days[k]) if (r[0] === u && sums[k]) { r[2] = r2(sums[k]); fixed++; } // renamed or private since: stays as it was
-  });
-  console.log(`Volumes worked out again on ${old.length} earlier days: ${fixed} rows, ${names.length} traders`);
-  state.stakes = 1;
 }
 // nobody who is excluded, or has since made their profile private, stays in the record
 for (const k of Object.keys(state.days)) {

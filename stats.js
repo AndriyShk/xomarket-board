@@ -13,6 +13,10 @@
   // XO's X pictures come without the part they all share; anything else is a full address
   const face = (w, size = "sm") => `<span class="av ${size}" style="background:${/^#[0-9a-f]{6}$/i.test(w.c) ? w.c : "#a293ff"}">${esc((w.u[0] || "?").toUpperCase())}${w.a ? `<img src="${esc(/^https?:/.test(w.a) ? w.a : "https://pbs.twimg.com/profile_images/" + w.a)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`;
 
+  // a Pulse round's coin, from its name: "ETH Up or Down 15m"
+  const coinOf = (t) => ((t || "").match(/^(ETH|SOL)\b/) || ["btc"])[0].toLowerCase();
+  const coinPic = (t) => { const c = coinOf(t); return `<span class="pic ${c}">${c === "btc" ? "₿" : `<svg width="24" height="24" aria-hidden="true"><use href="#c-${c}"/></svg>`}</span>`; };
+
   let data = null;
 
   // how much a figure moved since yesterday's last reading
@@ -36,8 +40,8 @@
     $("live").innerHTML = now && now.live && Date.now() - now.at < 3 * 6e4 ? '<span class="on">live</span> · last 24 hours' : "last 24 hours";
     const list = from.filter((x) => Date.now() - x.at < DAY), at = $("stakes").scrollTop; // a refresh must not jump the list back to the top
     $("stakes").innerHTML = list.length ? list.map((x) => {
-      const href = x.b === "p" ? `https://app.xo.market/pulse?${REF}` : `https://app.xo.market/event/${encodeURIComponent(x.s)}?market=${x.id}&${REF}`;
-      const pic = x.b === "p" ? '<span class="pic btc">₿</span>' : x.i ? `<img class="pic" src="${esc(x.i)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="pic"></span>';
+      const href = x.b === "p" ? `https://app.xo.market/pulse/${coinOf(x.t)}/${/15m$/.test(x.t) ? 15 : 5}m?${REF}` : `https://app.xo.market/event/${encodeURIComponent(x.s)}?market=${x.id}&${REF}`;
+      const pic = x.b === "p" ? coinPic(x.t) : x.i ? `<img class="pic" src="${esc(x.i)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="pic"></span>';
       const on = x.o ? `<span>${esc(x.o)}</span>${x.b === "m" ? `<i>at ${Math.round(x.px * 100)}¢</i>` : ""}` : "";
       // a match's side markets don't name the match: "Everton vs. Manchester City: Total Goals…"
       const [home, away] = (x.e || "").split(/ vs\.? /i), name = away && !(x.t.includes(home) || x.t.includes(away)) ? `${x.e}: ${x.t}` : x.t;

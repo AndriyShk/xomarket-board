@@ -8,6 +8,7 @@
 //        ALL=1 node scripts/maco.mjs      incremental, but re-read every known trader
 //        FULL=1 node scripts/maco.mjs     rebuild the whole window from scratch (thousands of requests: run at home)
 // Node 18+, no dependencies.
+import { isPulse } from "./position.mjs"; // onlyClob includes Pulse rounds: those have their own board
 import { writeFile, readFile, rename, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname } from "node:path";
@@ -31,7 +32,6 @@ const KINDS = { m: "onlyClob", c: "onlyConviction" }; // m: markets, c: convicti
 // BOT_STAKE through them and ends within BOT_EDGE of break-even (a swarm of fresh xouser accounts does exactly this)
 const BOT_MARKETS = 25, BOT_STAKE = 2000, BOT_EDGE = 0.001;
 const BOT_SALES = 150; // more sales than this in one day is a bot (XO has a swarm of market-making accounts): never ranked, never read again
-const isPulse = (slug) => /-\d+min-pulse-\d+$/.test(slug || ""); // onlyClob includes Pulse rounds: those have their own board
 
 class Abort extends Error {}
 
@@ -333,11 +333,11 @@ state.fills = [...new Map([...(state.fills || []), ...fresh].map((f) => [f[7], f
 
 // ---------- 4. drop what has left the window ----------
 for (const [k, s] of Object.entries(state.users)) {
-  for (const id of Object.keys(s.ev)) if (s.ev[id][0] < start) delete s.ev[id];
+  for (const id of Object.keys(s.ev)) if (s.ev[id][0] < start || isPulse((state.markets[s.ev[id][2]] || {}).s)) delete s.ev[id];
   if (!s.p && !s.bot && !Object.keys(s.ev).length && now - s.last > 30 * DAY) delete state.users[k]; // quiet for a month
 }
 const keep = new Set(Object.values(state.users).flatMap((s) => Object.values(s.ev).map((e) => String(e[2]))));
-for (const [id, mk] of Object.entries(state.markets)) if (mk.st !== "ACTIVE" && !keep.has(id) && !listed.has(+id)) delete state.markets[id];
+for (const [id, mk] of Object.entries(state.markets)) if (isPulse(mk.s) || (mk.st !== "ACTIVE" && !keep.has(id) && !listed.has(+id))) delete state.markets[id];
 for (const id of Object.keys(state.ev || {})) if (!state.markets[id]) delete state.ev[id];
 state.from = start;
 

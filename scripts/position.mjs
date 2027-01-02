@@ -1,3 +1,9 @@
+// Pulse rounds, by their slug: "btc-5min-pulse-7980" until the end of 2026, "eth-up-or-down-15m-4704" since
+export const isPulse = (slug) => /-(\d+min-pulse|up-or-down-\d+[mh])-\d+$/.test(slug || "");
+// which rounds: "BTC5", "ETH15"… from "ETH Up or Down 15m" or "BTC 5min Pulse"
+export const kindOf = (title) => { const m = (title || "").match(/^(\w+) (?:Up or Down )?(\d+) ?m(?:in Pulse)?$/i); return m ? m[1].toUpperCase() + m[2] : ""; };
+export const kindName = (k) => (k || "BTC5").replace(/^(\D+)(\d+)$/, "$1 Up or Down $2m");
+
 // What one trader has on one outcome, trade by trade, oldest first. Used by scripts/stats.mjs and api/stakes.mjs.
 // { q, c: shares held and what they cost, p: the most that was on it at once, px: the average price then, at: when that was reached,
 //   last: the newest trade counted }. Buying and selling the same $35 all day is a $35 stake, not $560.
@@ -28,7 +34,7 @@ export async function feed(get, name, from, take = 100, pages = 6) {
     for (const a of (d && d.data) || []) {
       const t = Date.parse(a.date), m = (a.description || "").match(/^(Bought|Sold) ([\d.]+) (.+?) shares @ \$([\d.]+)/);
       if (t <= from) return out;
-      if (m && !/-\d+min-pulse-\d+$/.test(a.slug || "")) out.push({ t, a, buy: m[1] === "Bought", o: m[3], n: Number(m[2]), px: Number(m[4]) });
+      if (m && !isPulse(a.slug)) out.push({ t, a, buy: m[1] === "Bought", o: m[3], n: Number(m[2]), px: Number(m[4]) });
     }
     if (!d || !d.meta || !d.meta.hasNextPage) break;
   }

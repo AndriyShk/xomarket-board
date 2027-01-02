@@ -777,6 +777,10 @@
   & .live-head .btc-lg { width: 40px; height: 40px; border-radius: 10px; background: #f7931a; color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 700; flex: none; }
   & .live-head small { display: block; font-size: 12px; color: var(--ink-2); }
   & .live-head b { display: block; font-size: 16px; font-weight: 600; line-height: 1.2; }
+  & .live-head .btc-lg.eth { background: #3c3c3d; } & .live-head .btc-lg.sol { background: #101014; } & .live-head .btc-lg svg { width: 24px; height: 24px; }
+  & .live-pick { display: flex; gap: 8px; } & .live-pick .seg { flex: 2 1 0; } & .live-pick .seg:first-child { flex-grow: 3; } & .live-pick .seg button { flex: 1 1 0; }
+  & .chip .coins { display: inline-flex; gap: 3px; } & .chip .coins > * { width: 14px; height: 14px; border-radius: 4px; display: grid; place-items: center; } & .chip .coins svg { width: 11px; height: 11px; }
+  & .chip .eth { background: #3c3c3d; } & .chip .sol { background: #101014; }
   & .live-dot { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--up-text); }
   & .live-dot i { width: 8px; height: 8px; border-radius: 50%; background: var(--up); animation: blink 1.6s ease-in-out infinite; }
   & .live-now { display: flex; flex-direction: column; gap: 10px; }
@@ -1165,6 +1169,7 @@
   & .win .by i { font-style: normal; flex: none; }
   & .wins-head .on { color: var(--pos); font-weight: 600; }
   & .wins-head .on::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--pos); margin-right: 5px; vertical-align: 1px; }
+  & .pic.eth { background: #3c3c3d; display: grid; place-items: center; } & .pic.sol { background: #101014; display: grid; place-items: center; }
   & .pic.btc { background: #f7931a; color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 700; }
   /* a bar of how many won, broke even and lost, then who they are */
   & .split { display: flex; gap: 2px; height: 10px; margin: 16px 0; }
@@ -1204,7 +1209,7 @@
 </script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.1.8 3.5 2.7 3.5 5.4"/></symbol><symbol id="i-coin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.2c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2.2 0 3 6 1.4 6 4.3 0 1.4-1.3 2.2-3 2.2-1.5 0-2.6-.6-3.1-1.6M12 6v1.7M12 16.4V18"/></symbol><symbol id="i-bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V4M16 20v-6M3 20h18"/></symbol><symbol id="i-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.5 3.5 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-2 .9-3.5 2-4.5.2 1.5 1 2.3 1.8 2.5C10 9 10.5 5.5 12 3z"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></symbol><symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/></symbol><symbol id="i-trend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol><symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/></symbol><symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.3 2"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.5H4V7a3.5 3.5 0 0 0 3.5 3.5M17 5.5h3V7a3.5 3.5 0 0 1-3.5 3.5M12 14v6M8 20h8"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h11M10 12h11M10 18h11M4 5l1-.7V8M3.5 12h2M3.5 18h2"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="sol-g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#9945ff"/><stop offset="1" stop-color="#14f195"/></linearGradient><symbol id="c-eth" viewBox="0 0 24 24"><path fill="#fff" opacity=".75" d="M12 2 5.8 12.3 12 16zM5.8 13.7 12 22v-4.6z"/><path fill="#fff" d="M12 2l6.2 10.3L12 16zM18.2 13.7 12 22v-4.6z"/></symbol><symbol id="c-sol" viewBox="0 0 24 24"><path fill="url(#sol-g)" d="M7.3 5H20l-3.3 3.4H4zM4 10.3h12.7L20 13.7H7.3zM7.3 15.6H20L16.7 19H4z"/></symbol><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.1.8 3.5 2.7 3.5 5.4"/></symbol><symbol id="i-coin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.2c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2.2 0 3 6 1.4 6 4.3 0 1.4-1.3 2.2-3 2.2-1.5 0-2.6-.6-3.1-1.6M12 6v1.7M12 16.4V18"/></symbol><symbol id="i-bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V4M16 20v-6M3 20h18"/></symbol><symbol id="i-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.5 3.5 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-2 .9-3.5 2-4.5.2 1.5 1 2.3 1.8 2.5C10 9 10.5 5.5 12 3z"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></symbol><symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/></symbol><symbol id="i-trend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol><symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/></symbol><symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.3 2"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.5H4V7a3.5 3.5 0 0 0 3.5 3.5M17 5.5h3V7a3.5 3.5 0 0 1-3.5 3.5M12 14v6M8 20h8"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h11M10 12h11M10 18h11M4 5l1-.7V8M3.5 12h2M3.5 18h2"/></symbol></svg>
 
 <header class="bar">
   <div class="wrap">
@@ -1402,12 +1407,12 @@
   <section class="hero">
     <div class="card intro v-today">
       <div class="eyebrow">
-        <span class="chip"><span class="btc">₿</span><span>BTC<span class="long"> Up or Down</span> 5m</span></span>
+        <span class="chip"><span class="coins" aria-hidden="true"><span class="btc">₿</span><span class="eth"><svg><use href="#c-eth"/></svg></span><span class="sol"><svg><use href="#c-sol"/></svg></span></span><span>BTC, ETH, SOL<span class="long"> Up or Down</span> · 5m, 15m</span></span>
         <!-- exists only while a competition is set (config.json "event"): opens the competition view -->
         <button class="chip up ev go-comp" id="p-ev-name" hidden></button>
       </div>
       <h1><span class="h-emoji" aria-hidden="true">⚡</span>Who's <em>up</em> on Pulse?</h1>
-      <p class="lede">Today's trading in XO Market's five-minute BTC rounds: who's in profit, who's racing ahead, and where you stand. Past days are in the leaderboard.</p>
+      <p class="lede">Today's trading in XO Market's 5 and 15-minute rounds on BTC, ETH and SOL: who's in profit, who's racing ahead, and where you stand. Past days are in the leaderboard.</p>
       <div class="today">
         <div class="today-head"><b>Today so far</b><small id="p-totals-note"></small></div>
         <div class="totals t4" aria-label="Today's totals">
@@ -1464,9 +1469,13 @@
     <div class="card live">
       <div class="result" id="p-l-result"></div>
       <div class="live-head">
-        <span class="btc-lg">₿</span>
-        <div><small id="p-l-window">Current round</small><b>BTC Up or Down 5m</b></div>
+        <span class="btc-lg" id="p-l-coin">₿</span>
+        <div><small id="p-l-window">Current round</small><b id="p-l-name">BTC Up or Down 5m</b></div>
         <span class="live-dot"><i></i><span id="p-l-state">LIVE</span></span>
+      </div>
+      <div class="live-pick">
+        <div class="seg" id="p-l-coins" role="group" aria-label="Coin"><button data-v="BTC" aria-pressed="true">BTC</button><button data-v="ETH" aria-pressed="false">ETH</button><button data-v="SOL" aria-pressed="false">SOL</button></div>
+        <div class="seg" id="p-l-mins" role="group" aria-label="Round length"><button data-v="5" aria-pressed="true">5m</button><button data-v="15" aria-pressed="false">15m</button></div>
       </div>
       <div class="live-now">
         <div class="live-grid">
@@ -1476,15 +1485,15 @@
         <div class="meter"><i id="p-l-meter"></i></div>
       </div>
       <div class="past-wrap">
-        <small>Last rounds · BTC move</small>
+        <small>Last rounds · <span id="p-l-move">BTC</span> move</small>
         <div class="past" id="p-l-past"></div>
       </div>
       <div class="odds">
         <div class="odds-head"><span>Crowd odds this round</span><span class="num" id="p-o-pct"></span></div>
         <div class="split" aria-hidden="true"><i id="p-o-bar"></i><i></i></div>
         <div class="sides">
-          <a class="side up ref" target="_blank" rel="noopener" aria-label="Trade Up on XO Market">Up<b class="num" id="p-o-up"></b></a>
-          <a class="side down ref" target="_blank" rel="noopener" aria-label="Trade Down on XO Market">Down<b class="num" id="p-o-down"></b></a>
+          <a class="side up" id="p-l-up" target="_blank" rel="noopener" aria-label="Trade Up on XO Market">Up<b class="num" id="p-o-up"></b></a>
+          <a class="side down" id="p-l-down" target="_blank" rel="noopener" aria-label="Trade Down on XO Market">Down<b class="num" id="p-o-down"></b></a>
         </div>
       </div>
     </div>
@@ -3304,7 +3313,7 @@ const dayTitle = (k) => (k === days.today ? "Today" : new Date(k + "T12:00:00Z")
 const TABS = [
   { id: "pnl", label: "Top PnL", head: "PnL", num: (r) => r.pnl, f: "money" },
   { id: "win", label: "Win rate", head: "Win rate", num: (r) => winRate(r) * 100, f: "pct1", keep: (r) => r.wins + r.losses >= MIN_DECIDED, hint: `Share of decided rounds won. Needs at least ${MIN_DECIDED} decided rounds.` },
-  { id: "best", label: "Biggest round", head: "Best round", num: (r) => r.best, f: "money", keep: (r) => r.best > 0, hint: "The most profit taken from a single five-minute round." },
+  { id: "best", label: "Biggest round", head: "Best round", num: (r) => r.best, f: "money", keep: (r) => r.best > 0, hint: "The most profit taken from a single round." },
   { id: "streak", label: "Hot streak", head: "Best streak", num: (r) => r.bestStreak, f: "wins", keep: (r) => r.bestStreak > 1, hint: "Longest run of winning rounds in a row." },
   { id: "vol", label: "Volume", head: "Volume", num: (r) => r.vol, f: "usd", hint: "Total stake across settled rounds." },
   { id: "rekt", label: "Rekt", head: "PnL", num: (r) => r.pnl, asc: true, f: "money", keep: (r) => r.pnl < -0.004, hint: "The other end of the board. Respect for showing up." },
@@ -3525,11 +3534,41 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList.contains("pod")) pick(e.target.dataset.u); });
 
 // ---------- live round ----------
-// rounds sit on five-minute boundaries, so the clock needs no API; the price to beat and past results do
+// Six kinds of round: three coins, 5 and 15 minutes. `cfg` is XO's own number for each (marketConfigId).
+// Rounds sit on 5 and 15-minute boundaries, so the clock needs no API; the price to beat and past results do.
+const KINDS = { BTC5: 2, BTC15: 7, ETH5: 5, ETH15: 6, SOL5: 8, SOL15: 9 };
+let pairCoin = "BTC", pairMins = 5, LEN = 5 * 6e4; // LEN: how long the chosen round lasts
+try { const k = (localStorage.getItem("pulse-round") || "").match(/^([A-Z]+)(\d+)$/); if (k && KINDS[k[0]]) { pairCoin = k[1]; pairMins = +k[2]; LEN = pairMins * 6e4; } } catch {}
+const cfgNow = () => KINDS[pairCoin + pairMins];
+function paintKind() {
+  const low = pairCoin.toLowerCase(), name = `${pairCoin} Up or Down ${pairMins}m`;
+  $("l-coin").className = "btc-lg " + low;
+  $("l-coin").innerHTML = pairCoin === "BTC" ? "₿" : `<svg aria-hidden="true"><use href="#c-${low}"/></svg>`;
+  $("l-name").textContent = name; $("l-move").textContent = pairCoin;
+  for (const side of ["up", "down"]) { $("l-" + side).href = `https://app.xo.market/pulse/${low}/${pairMins}m?side=${side}&r=andriy_shkinder`; $("l-" + side).setAttribute("aria-label", `Trade ${side === "up" ? "Up" : "Down"} on ${name}, on XO Market`); }
+  for (const [id, v] of [["l-coins", pairCoin], ["l-mins", String(pairMins)]]) { for (const b of $(id).querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === v)); movePill($(id), '[aria-pressed="true"]'); }
+}
+function pickKind(c, m) {
+  if (c === pairCoin && m === pairMins) return;
+  pairCoin = c; pairMins = m; LEN = m * 6e4;
+  try { localStorage.setItem("pulse-round", pairCoin + pairMins); } catch {}
+  // nothing of the round that was on the card may show under the new name
+  clearInterval(resultTimer); clearTimeout(holdTimer);
+  liveFor = liveRetry = seenStart = holding = pendingStart = 0; pastRounds = [];
+  odds.start = 0; odds.up = odds.down = odds.a = odds.b = null;
+  numStore.delete("l-price"); $("l-price")._tw = ($("l-price")._tw || 0) + 1; $("l-price").textContent = "…";
+  for (const k of ["o-up", "o-down"]) $(k)._tw = ($(k)._tw || 0) + 1;
+  $("o-up").textContent = $("o-down").textContent = $("o-pct").textContent = ""; $("o-bar").style.width = "50%";
+  $("l-result").classList.remove("show");
+  paintKind(); renderPast(); tickRound();
+}
+$("l-coins").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) pickKind(b.dataset.v, pairMins); });
+$("l-mins").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) pickKind(pairCoin, +b.dataset.v); });
+window.addEventListener("resize", () => { if (!BOX.hidden) paintKind(); });
 let liveFor = 0, liveRetry = 0, seenStart = 0, holding = 0, holdTimer = 0, beatFast = false; // liveRetry: no new attempt before this time
 const setBeat = (fast) => { if (fast !== beatFast) { beatFast = fast; root.style.setProperty("--beat", fast ? "0.7s" : "1.8s"); } };
 function tickRound() {
-  const now = Date.now(), startT = Math.floor(now / ROUND) * ROUND, left = startT + ROUND - now, live = document.querySelector(".live");
+  const now = Date.now(), startT = Math.floor(now / LEN) * LEN, left = startT + LEN - now, live = document.querySelector(".live");
   if (seenStart && startT !== seenStart) roundEnded(seenStart);
   seenStart = startT;
   // XO names the winner about ten seconds after a round ends. Until then the card stays on that round, clock at 0:00;
@@ -3540,37 +3579,51 @@ function tickRound() {
   if (holding) {
     $("l-clock").textContent = "0:00";
     $("l-meter").style.width = "100%";
-    $("l-window").textContent = `${day(holding)}, ${hm(holding)} – ${hm(holding + ROUND)}`;
+    $("l-window").textContent = `${day(holding)}, ${hm(holding)} – ${hm(holding + LEN)}`;
     live.classList.remove("urgent");
     return setBeat(true);
   }
   $("l-clock").textContent = `${Math.floor(left / 6e4)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}`;
-  $("l-meter").style.width = `${((ROUND - left) / ROUND) * 100}%`;
-  $("l-window").textContent = `${day(startT)}, ${hm(startT)} – ${hm(startT + ROUND)}`;
+  $("l-meter").style.width = `${((LEN - left) / LEN) * 100}%`;
+  $("l-window").textContent = `${day(startT)}, ${hm(startT)} – ${hm(startT + LEN)}`;
   // the last 30 seconds: the clock turns red and the header's heartbeat quickens
   live.classList.toggle("urgent", left <= 30000);
   setBeat(left <= 30000);
   if (liveFor !== startT && now - startT > 4000 && now >= liveRetry) { liveFor = startT; liveRetry = now + 3000; loadRound(startT); }
 }
+// The order book's token ids are only in XO's market list, which may be asked for 30 times a minute. It holds the running and
+// the next rounds of all six kinds, so one answer does for several rounds and for switching between coins.
+let openRounds = [], listAt = 0;
+async function listed(conditionId) {
+  const find = () => openRounds.find((m) => m.conditionId === conditionId);
+  if (find() || Date.now() - listAt < 8000) return find();
+  listAt = Date.now();
+  openRounds = (await fetch(`${XO_API}/markets?marketScope=onlyClobPulse&statuses=ACTIVE&page=1&take=50`).then((r) => r.json()).catch(() => ({}))).data || openRounds;
+  return find();
+}
 async function loadRound(startT) {
+  const cfg = cfgNow(), get = (q) => fetch(`${XO_API}/${q}`).then((r) => r.json());
   try {
-    const [act, past, mk] = await Promise.all([`pulse/markets?status=ACTIVE&limit=6`, `pulse/markets?limit=7`, `markets?marketScope=onlyClobPulse&statuses=ACTIVE&page=1&take=10`].map((q) => fetch(`${XO_API}/${q}`).then((r) => r.json())));
-    const market = (mk.data || []).find((m) => Date.parse(m.startsAt) === startT), up = market && (market.outcomes || []).find((o) => o.index === 0), down = market && (market.outcomes || []).find((o) => o.index === 1);
-    if (odds.start !== startT) { odds.start = startT; odds.a = odds.b = null; $("o-up").textContent = $("o-down").textContent = $("o-pct").textContent = ""; $("o-bar").style.width = "50%"; }
-    odds.up = up ? up.outcomeTokenId : null;
-    odds.down = down ? down.outcomeTokenId : null;
+    const [act, past] = await Promise.all([get(`pulse/markets?marketConfigId=${cfg}&status=ACTIVE&limit=6`), get(`pulse/markets?marketConfigId=${cfg}&limit=7`)]);
+    if (cfg !== cfgNow()) return; // another round was picked meanwhile
+    const cur = (act.data || []).find((m) => Date.parse(m.startsAt) === startT);
+    if (odds.start !== startT) { odds.start = startT; odds.a = odds.b = null; odds.up = odds.down = null; $("o-up").textContent = $("o-down").textContent = $("o-pct").textContent = ""; $("o-bar").style.width = "50%"; }
+    const market = cur && !odds.up ? await listed(cur.conditionId) : null;
+    if (cfg !== cfgNow()) return;
+    const side = (i) => market && (market.outcomes || []).find((o) => o.index === i), up = side(0), down = side(1);
+    if (up && down) { odds.up = up.outcomeTokenId; odds.down = down.outcomeTokenId; }
+    else if (!odds.up) liveFor = 0; // XO refused the list or doesn't have this round in it yet: ask again shortly
     // start from XO's last known price, so the card isn't blank while the book has no two-sided quote (common in a round's last minute)
     if (up && down && !$("o-up").textContent) setOdds(Number(up.currentPrice) / 1e6, Number(down.currentPrice) / 1e6);
     pollOdds();
-    const cur = (act.data || []).find((m) => Date.parse(m.startsAt) === startT);
     if (cur && cur.openingPrice) { $("l-price").classList.remove("sk"); setNum($("l-price"), "l-price", Number(cur.openingPrice), "price"); }
     else { $("l-price").textContent = "…"; liveFor = 0; } // not published yet: ask again in three seconds
     const done = (past.data || []).filter((m) => m.winningOutcome != null);
     // a result that arrived while its "settling" chip was still up gets its moment here too
     const late = pendingStart && done.find((m) => Date.parse(m.startsAt) === pendingStart);
-    pastRounds = done.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+    if (past.data) pastRounds = done.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
     if (late) settle(late); else renderPast();
-  } catch { liveFor = 0; }
+  } catch { if (cfg === cfgNow()) liveFor = 0; }
 }
 setInterval(tickRound, 1000);
 
@@ -3579,10 +3632,11 @@ setInterval(tickRound, 1000);
 // sweeps across the card, a band in the winner's colour runs down the page, and the board is re-read soon after.
 let pastRounds = [], pendingStart = 0, resultTimer = 0;
 const clockShort = (t) => hm(t).replace(/ [AP]M/, "");
+const dollars = (d) => { d = Math.abs(d); return d.toFixed(d >= 10 ? 0 : d >= 0.1 ? 2 : 3); }; // SOL moves by cents and less
 function renderPast(popLast) {
   const chips = pastRounds.slice(pendingStart ? -4 : -5).map((m, i, all) => {
     const d = Number(m.closingPrice) - Number(m.openingPrice), up = m.winningOutcome === 0;
-    const move = Number.isFinite(d) ? (d < 0 ? "−" : "+") + "$" + (Math.abs(d) >= 10 ? Math.abs(d).toFixed(0) : Math.abs(d).toFixed(2)) : "";
+    const move = Number.isFinite(d) ? (d < 0 ? "−" : "+") + "$" + dollars(d) : "";
     return `<span class="r ${up ? "u" : "d"}${popLast && i === all.length - 1 ? " pop" : ""}" title="${up ? "Up" : "Down"} won"><span><i>${up ? "▲" : "▼"}</i>${clockShort(Date.parse(m.startsAt))}</span><em class="num">${move}</em></span>`;
   });
   if (pendingStart) chips.push(`<span class="r pending" title="Settling"><span>${clockShort(pendingStart)}</span><em>…</em></span>`);
@@ -3595,13 +3649,14 @@ function roundEnded(prev) {
   holdTimer = setTimeout(() => { holding = 0; tickRound(); }, 30e3); // no result after half a minute: move on to the live round
   renderPast();
   let tries = 0;
+  const cfg = cfgNow();
   clearInterval(resultTimer);
   resultTimer = setInterval(async () => {
     if (++tries > 20) { clearInterval(resultTimer); pendingStart = 0; return renderPast(); } // a minute with no result: stop waiting
     try {
-      const j = await fetch(`${XO_API}/pulse/markets?limit=4`).then((r) => r.json());
+      const j = await fetch(`${XO_API}/pulse/markets?marketConfigId=${cfg}&limit=4`).then((r) => r.json());
       const m = (j.data || []).find((x) => Date.parse(x.startsAt) === prev && x.winningOutcome != null);
-      if (m && pendingStart === prev) settle(m);
+      if (m && pendingStart === prev && cfg === cfgNow()) settle(m);
     } catch {} // XO didn't answer: the next try is three seconds away
   }, 3000);
 }
@@ -3621,7 +3676,7 @@ function settle(m) {
   const up = m.winningOutcome === 0, d = Number(m.closingPrice) - Number(m.openingPrice);
   const el = $("l-result");
   el.className = "result " + (up ? "u" : "d");
-  el.innerHTML = `<small>${clockShort(Date.parse(m.startsAt))} round</small><b>${up ? "▲ Up" : "▼ Down"} won</b>${Number.isFinite(d) ? `<span class="num">BTC ${d < 0 ? "−" : "+"}$${Math.abs(d).toFixed(2)}</span>` : ""}`;
+  el.innerHTML = `<small>${clockShort(Date.parse(m.startsAt))} round</small><b>${up ? "▲ Up" : "▼ Down"} won</b>${Number.isFinite(d) ? `<span class="num">${pairCoin} ${d < 0 ? "−" : "+"}$${Math.abs(d) >= 10 ? Math.abs(d).toFixed(2) : dollars(d)}</span>` : ""}`;
   void el.offsetWidth;
   el.classList.add("show");
   setTimeout(() => el.classList.remove("show"), 3050);
@@ -3630,7 +3685,6 @@ function settle(m) {
   void wave.offsetWidth;
   wave.classList.add("go");
 }
-tickRound();
 
 // ---------- crowd odds ----------
 // What it costs right now to buy each side of the live round: the best ask for Up and the best ask for Down,
@@ -3660,6 +3714,8 @@ function setOdds(a, b) {
   $("o-bar").style.width = `${(share * 100).toFixed(1)}%`;
   $("o-pct").textContent = `${Math.round(share * 100)}% Up · ${100 - Math.round(share * 100)}% Down`;
 }
+paintKind();
+tickRound();
 setInterval(pollOdds, 5000); // the answer is cached for 5 s, so polling faster would see nothing new
 document.addEventListener("visibilitychange", () => { if (!document.hidden) pollOdds(); });
 
@@ -4319,7 +4375,7 @@ function cardBase() {
     c.fillStyle = ink; c.font = `700 30px ${F}`; c.fillText(`🏆 ${ev.name}`, x + 22, 113);
   }
   c.textAlign = "right"; c.textBaseline = "alphabetic";
-  c.font = `600 20px ${F}`; c.fillStyle = ink2; c.fillText(contest ? `${dayUTC(ev.start)}${ev.end ? ` – ${dayUTC(ev.end)}` : ""}` : `XO Pulse · BTC 5m · ${dayUTC(Date.parse(days.today + "T12:00:00Z"))}`, W - 92, 120);
+  c.font = `600 20px ${F}`; c.fillStyle = ink2; c.fillText(contest ? `${dayUTC(ev.start)}${ev.end ? ` – ${dayUTC(ev.end)}` : ""}` : `XO Pulse · ${dayUTC(Date.parse(days.today + "T12:00:00Z"))}`, W - 92, 120);
   c.fillStyle = ink3; c.fillText(SITE, W - 92, 606);
   c.textAlign = "left";
   return { c, W, F, V, rr, ink, ink2, ink3 };
@@ -4537,7 +4593,7 @@ $("s-dl").onclick = () => { if (shareFile()) saveFile(shareFile()); };
 $("s-x").onclick = async () => {
   const file = shareFile(), url = share.race ? location.origin + location.pathname + location.hash : shareUrl(), medal = share.race ? "" : ["🥇", "🥈", "🥉"][me.rank - 1], what = share.mode === "video" ? "Video" : "Image";
   if (!file) return;
-  const text = share.race ? raceShareText() : `#${me.rank} of ${rows.length} on @xomarket Pulse today${medal ? " " + medal : ""}\n${money(me.pnl)} on BTC Up or Down 5m · ${me.rounds} ${plural(me.rounds)} · ${(winRate(me) * 100).toFixed(0)}% won\n\nWhere do you rank? 👇`;
+  const text = share.race ? raceShareText() : `#${me.rank} of ${rows.length} on @xomarket Pulse today${medal ? " " + medal : ""}\n${money(me.pnl)} on Up or Down rounds · ${me.rounds} ${plural(me.rounds)} · ${(winRate(me) * 100).toFixed(0)}% won\n\nWhere do you rank? 👇`;
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], text: `${text}\n${url}` }); } catch {} // the sheet was closed
     return;
@@ -4596,6 +4652,7 @@ window.PulseApp = {
     const slug = slugOf(path);
     if (slug) { if (slug !== compSlug) openContest(slug, false); }
     else if (view !== "today") setView("today", false, false);
+    paintKind(); // the switch's highlight can only be placed once it is on screen
     pollOdds(); // skipped while Pulse was out of sight
     if (themeStale) { themeStale = false; render(); drawRace(); }
   },

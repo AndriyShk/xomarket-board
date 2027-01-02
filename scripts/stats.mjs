@@ -4,7 +4,7 @@
 // also updates today's row in `days`; that is what the growth figures are made of.
 // Usage: node scripts/stats.mjs   → data/stats/days.json, data/stats/live.json
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { biggest, feed, isStake, position, row, shown, trade } from "./position.mjs";
+import { biggest, feed, isStake, kindName, position, row, shown, trade } from "./position.mjs";
 
 const API = "https://api-mainnet.xo.market/api", CHAIN = "https://explorer-mainnet.xo.market/api/v2";
 const USDC = "0x80c12230ce677e6f304027a14780Edd2A829ab0c"; // Bridged USDC (XO)
@@ -143,10 +143,10 @@ async function stakes() {
     if (usd > 0 && px > 0.02 && px < 0.98) { sum += usd; who.add(k); }
   }
   all.push(...conv.values());
-  for (const [k, s] of Object.entries(pulse.users)) if (!s.p) for (const [id, [sec, , stake]] of Object.entries(s.r)) {
+  for (const [k, s] of Object.entries(pulse.users)) if (!s.p) for (const [id, [sec, , stake, kind]] of Object.entries(s.r)) {
     if (sec * 1000 <= from || !(stake > 0)) continue;
     sum += stake; who.add(k);
-    all.push({ u: s.u, a: s.a, c: s.c, b: "p", id: +id, o: "", t: "BTC 5min Pulse", x: { ...position(), p: stake, px: 0.5, at: sec * 1000, q: 1, c: stake } });
+    all.push({ u: s.u, a: s.a, c: s.c, b: "p", id: +id, o: "", t: kindName(kind), x: { ...position(), p: stake, px: 0.5, at: sec * 1000, q: 1, c: stake } });
   }
   const top = all.filter((r) => r.x.p >= 1 && isStake(r.x)).sort((a, b) => biggest(a.x, b.x)).slice(0, LIVE);
   await mkdir(DIR, { recursive: true });
