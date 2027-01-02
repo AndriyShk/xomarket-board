@@ -3560,7 +3560,7 @@ function paintKind() {
   for (const [id, v] of [["l-coins", pairCoin], ["l-mins", String(pairMins)]]) { for (const b of $(id).querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === v)); movePill($(id), '[aria-pressed="true"]'); }
 }
 function pickKind(c, m, byItself) {
-  if (!byItself) { stopTurning(); try { localStorage.setItem("pulse-round", c + m); } catch {} }
+  if (!byItself) { restTurn(); turned = TURN - PICKED; try { localStorage.setItem("pulse-round", c + m); } catch {} }
   if (c === pairCoin && m === pairMins) return;
   pairCoin = c; pairMins = m; LEN = m * 6e4;
   // nothing of the round that was on the card may show under the new name
@@ -3659,14 +3659,14 @@ async function loadRound(startT) {
 }
 
 // ---------- the card turns by itself ----------
-// Every eight seconds it goes on to the next kind of round: BTC, ETH, SOL at 5 minutes, then at 15. The next one is read
-// beforehand, so its numbers are there at once. It waits under the mouse, out of sight and around the end of a round
-// (the result is shown then), and stays where it is once the visitor has picked a round.
-const TURN = 8, ORDER = ["BTC5", "ETH5", "SOL5", "BTC15", "ETH15", "SOL15"];
+// Every four seconds it goes on to the next kind of round: BTC, ETH, SOL at 5 minutes, then at 15. The next one is read
+// beforehand, so its numbers are there at once. It waits only while the mouse is on Up or Down, while a round is being
+// settled, and for a quarter of a minute after the visitor has picked a round.
+const TURN = 4, PICKED = 15, ORDER = ["BTC5", "ETH5", "SOL5", "BTC15", "ETH15", "SOL15"];
 const liveCard = BOX.querySelector(".card.live");
-let turning = true, turned = 0, nextUp = null, over = false, inView = false; // turned: seconds this round has been on the card
-const paintTurn = () => $("l-coins").style.setProperty("--turn", Math.min(1, turned / TURN));
-function stopTurning() { turning = false; $("l-coins").classList.remove("turning"); }
+let turned = 0, nextUp = null, inView = false; // turned: seconds this round has been on the card
+const paintTurn = () => $("l-coins").style.setProperty("--turn", Math.max(0, Math.min(1, turned / TURN)));
+const canHover = window.matchMedia("(hover: hover)");
 function restTurn() { turned = 0; nextUp = null; paintTurn(); }
 const after = (kind) => ORDER[(ORDER.indexOf(kind) + 1) % ORDER.length];
 const partsOf = (kind) => { const [, c, m] = kind.match(/^([A-Z]+)(\d+)$/); return [c, +m]; };
@@ -3679,23 +3679,22 @@ function getReady(kind) {
   }).catch(() => { n.ok = false; });
 }
 function turnTick() {
-  const into = Date.now() % 3e5; // every kind of round ends on a 5-minute mark
-  if (!turning || !inView || document.hidden || over || holding || into < 2e4 || into > 29e4 || liveCard.querySelector(".result.show") || liveCard.querySelector(".sides a:focus-visible, .seg button:focus-visible")) return;
+  if (!inView || document.hidden || holding || LEN - (Date.now() % LEN) < 5e3 || liveCard.querySelector(".result.show")) return;
+  if (liveCard.querySelector(canHover.matches ? ".sides a:hover, .sides a:focus-visible" : ".sides a:focus-visible")) return;
   turned++;
   paintTurn();
-  if (turned >= TURN - 3 && !nextUp) getReady(after(pairCoin + pairMins));
-  if (turned < TURN || !nextUp || nextUp.ok == null) return;
+  if (turned >= TURN - 2 && !nextUp) getReady(after(pairCoin + pairMins));
+  if (turned < TURN || !nextUp) return;
+  if (nextUp.ok == null) { if (turned < TURN + 4) return; nextUp.ok = false; } // no answer for too long: don't get stuck on it
   const { kind, ok, start } = nextUp, [c, m] = partsOf(kind);
   if (start !== Math.floor(Date.now() / (m * 6e4)) * m * 6e4) return getReady(kind); // read before its round ended: read the new one
-  if (!ok) { turned = TURN - 5; return getReady(after(kind)); } // XO has nothing on that one now: try the one after it
+  if (!ok) { turned = TURN - 3; return getReady(after(kind)); } // XO has nothing on that one now: try the one after it
   restTurn();
   pickKind(c, m, true);
   if (!noMotion()) for (const el of liveCard.querySelectorAll(".live-head > :not(.live-dot), .live-now, .past-wrap, .odds")) play(el, [{ opacity: 0.25 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
 }
-liveCard.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") over = true; });
-liveCard.addEventListener("pointerleave", () => { over = false; });
-liveCard.addEventListener("pointerdown", () => { if (turning) restTurn(); }); // never changes under a finger
-new IntersectionObserver((seen) => { inView = seen[seen.length - 1].isIntersecting; if (!inView) restTurn(); }, { threshold: 0.5 }).observe(liveCard);
+liveCard.addEventListener("pointerdown", () => { if (turned > 0) restTurn(); }); // never changes under a finger
+new IntersectionObserver((seen) => { inView = seen[seen.length - 1].isIntersecting; if (!inView) restTurn(); }, { threshold: 0.3 }).observe(liveCard);
 $("l-coins").classList.add("turning");
 setInterval(turnTick, 1000);
 setInterval(tickRound, 1000);
