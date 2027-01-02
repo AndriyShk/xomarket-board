@@ -1152,13 +1152,11 @@
     & .totals:not(.t4) .total { padding: 10px 8px; } & .totals:not(.t4) b { font-size: 14px; } & .totals:not(.t4) small { font-size: 11px; }
     & .t4 .total { gap: 7px; padding: 10px; } & .t4 .ic { width: 28px; height: 28px; } & .t4 b { font-size: 16px; }
   }
-  @media (max-width: 480px) { /* one under another: icon and name on the left, number on the right */
-    & .totals.rows { grid-template-columns: 1fr; } & .totals.rows .total { flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px; }
+  @media (max-width: 480px) { /* one under another, each with its number under the name, like the Stats tiles */
+    & .totals.rows { grid-template-columns: 1fr; } & .totals.rows .total { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; }
     & .totals.rows .total + .total { border-left: 0; border-top: 1px solid var(--line); }
-    & .totals.rows .total > div { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    & .totals.rows small { font-size: 14px; color: var(--ink-2); } & .totals.rows b { font-size: 18px; white-space: nowrap; }
+    & .totals.rows .ic { width: 38px; height: 38px; border-radius: 10px; } & .totals.rows small { font-size: 12px; } & .totals.rows b { font-size: 20px; }
   }
-  @media (max-width: 360px) { & .totals.rows .total { gap: 10px; padding: 10px; } & .totals.rows .total > div { gap: 8px; } & .totals.rows small { font-size: 13px; } & .totals.rows b { font-size: 16px; } }
 }
 
 /* ---------- Stats (#app-s): the site's own cards, totals, rows and sizes; only what no other tab has is here ---------- */
