@@ -1130,38 +1130,37 @@
   & .total { display: flex; align-items: center; gap: 12px; }
   & .total > div { min-width: 0; }
   & .total + .total { border-left: 1px solid var(--line); }
-  & .totals:not(.t4) .total:nth-child(3n+1), & .t4 .total:nth-child(odd) { border-left: 0; }
-  & .totals:not(.t4) .total:nth-child(n+4), & .t4 .total:nth-child(n+3) { border-top: 1px solid var(--line); }
+  @media (min-width: 481px) {
+    & .totals:not(.t4) .total:nth-child(3n+1), & .t4 .total:nth-child(odd) { border-left: 0; }
+    & .totals:not(.t4) .total:nth-child(n+4), & .t4 .total:nth-child(n+3) { border-top: 1px solid var(--line); }
+  }
   & .totals.t4 { grid-template-columns: 1fr 1fr; }
   & .ic { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--control); color: var(--ink-2); }
   /* one colour per meaning, the same on every tab; gray for plain counts, and Net PnL follows its sign */
   & .ic.violet { background: var(--down-soft); color: var(--down-text); } & .ic.pink { background: var(--up-soft); color: var(--up-text); }
   & .ic.blue { background: var(--blue-soft); color: var(--blue); } & .ic.gold { background: var(--gold-soft); color: var(--gold); } & .ic.orange { background: var(--orange-soft); color: var(--orange); }
   & .total:has(b.pos) .ic.net { background: var(--pos-soft); color: var(--pos); } & .total:has(b.neg) .ic.net { background: var(--neg-soft); color: var(--neg); }
-  @media (max-width: 1100px) { /* three in a row leave no room beside the number */
+  @media (min-width: 481px) and (max-width: 1100px) { /* three in a row leave no room beside the number */
     & .totals:not(.t4) .total { flex-direction: column; align-items: flex-start; gap: 8px; } & .totals:not(.t4) .total > div { max-width: 100%; }
-    & .totals:not(.t4) .ic { width: 32px; height: 32px; border-radius: 9px; }
   }
   & .total b:not(#h-usdc, #p-h-usdc) { white-space: nowrap; } & .total .sm { display: none; }
   @media (max-width: 480px) {
     & .total .lg { display: none; } & .total .sm { display: inline; }
-    & .totals:not(.t4) .total { padding: 11px 10px; } & .totals:not(.t4) b { font-size: 16px; }
-    & .t4 .total { gap: 9px; } & .t4 .ic { width: 32px; height: 32px; border-radius: 9px; }
+    /* one size on every tab: two in a row, or one (.rows) */
+    & .totals { grid-template-columns: 1fr 1fr; } & .totals.rows { grid-template-columns: 1fr; }
+    & .totals .total { flex-direction: row; align-items: center; gap: 10px; padding: 12px; border: 0; }
+    & .totals .total:nth-child(even) { border-left: 1px solid var(--line); } & .totals .total:nth-child(n+3) { border-top: 1px solid var(--line); }
+    & .totals.rows .total { border: 0; } & .totals.rows .total + .total { border-top: 1px solid var(--line); }
+    & .totals .ic { width: 32px; height: 32px; border-radius: 9px; } & .totals small { font-size: 12px; } & .totals b { font-size: 17px; }
   }
   @media (max-width: 360px) {
-    & .totals:not(.t4) .total { padding: 10px 8px; } & .totals:not(.t4) b { font-size: 14px; } & .totals:not(.t4) small { font-size: 11px; }
-    & .t4 .total { gap: 7px; padding: 10px; } & .t4 .ic { width: 28px; height: 28px; } & .t4 b { font-size: 16px; }
-  }
-  @media (max-width: 480px) { /* one under another, each with its number under the name, like the Stats tiles */
-    & .totals.rows { grid-template-columns: 1fr; } & .totals.rows .total { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; }
-    & .totals.rows .total + .total { border-left: 0; border-top: 1px solid var(--line); }
-    & .totals.rows .ic { width: 38px; height: 38px; border-radius: 10px; } & .totals.rows small { font-size: 12px; } & .totals.rows b { font-size: 20px; }
+    & .totals .total { gap: 7px; padding: 10px; } & .totals .ic { width: 28px; height: 28px; } & .totals b { font-size: 16px; }
   }
 }
 
 /* ---------- Stats (#app-s): the site's own cards, totals, rows and sizes; only what no other tab has is here ---------- */
 #app-s {
-  & .total { padding: 24px 18px; }
+  @media (min-width: 861px) { & .total { padding: 24px 18px; } } /* as tall as Biggest stakes beside it */
   & .v { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
   & .v > span { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
   & .v i { font-style: normal; font-size: 12px; font-weight: 600; color: var(--pos); background: var(--pos-soft); border-radius: 99px; padding: 2px 8px; }
@@ -1193,7 +1192,7 @@
   & .people p { font-size: 13px; color: var(--ink-3); padding: 18px 4px; }
   @media (max-width: 860px) { & .wins-list { max-height: 372px; } & .stk { max-width: 220px; } }
   @media (max-width: 480px) {
-    & .stk { max-width: 96px; } & .totals.t4 { grid-template-columns: 1fr; } & .totals .total { padding: 12px 14px; gap: 12px; } & .totals .total + .total { border-left: 0; border-top: 1px solid var(--line); } & .totals .ic { width: 38px; height: 38px; border-radius: 10px; }
+    & .stk { max-width: 96px; }
     & .race-ctl { flex-wrap: wrap; } & .race-ctl .seg { flex: 1 1 100%; }
     & .sides { gap: 14px; }
     & .person { grid-template-columns: auto minmax(0,1fr); align-content: center; gap: 0 8px; } & .person .av { grid-row: span 2; } & .person b { grid-column: 2; font-size: 14px; line-height: 1.3; }
@@ -1290,7 +1289,7 @@
       <div class="meter c-meter" id="c-meter-box"><i id="c-meter"></i></div>
       <div class="today">
         <div class="today-head"><b id="c-totals-title">Contest so far</b><small id="c-totals-note"></small></div>
-        <div class="totals" aria-label="Contest totals">
+        <div class="totals rows" aria-label="Contest totals">
           <div class="total"><span class="ic violet" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Joined</small><b class="num" id="c-traders">–</b></div></div>
           <div class="total"><span class="ic gray" aria-hidden="true"><svg width="18" height="18"><use href="#i-list"/></svg></span><div><small>Ranked</small><b class="num" id="c-ranked">–</b></div></div>
           <div class="total"><span class="ic pink" aria-hidden="true"><svg width="18" height="18"><use href="#i-bars"/></svg></span><div><small>Volume</small><b class="num" id="c-volume">–</b></div></div>
@@ -1460,7 +1459,7 @@
       <div class="meter c-meter" id="p-c-meter-box"><i id="p-c-meter"></i></div>
       <div class="today" id="p-c-totals-box">
         <div class="today-head"><b id="p-c-totals-title">Contest so far</b><small id="p-c-totals-note"></small></div>
-        <div class="totals" aria-label="Contest totals">
+        <div class="totals rows" aria-label="Contest totals">
           <div class="total"><span class="ic violet" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Joined</small><b class="num" id="p-c-traders">–</b></div></div>
           <div class="total"><span class="ic gray" aria-hidden="true"><svg width="18" height="18"><use href="#i-list"/></svg></span><div><small>On the board</small><b class="num" id="p-c-rounds">–</b></div></div>
           <div class="total"><span class="ic pink" aria-hidden="true"><svg width="18" height="18"><use href="#i-bars"/></svg></span><div><small>Volume</small><b class="num" id="p-c-volume">–</b></div></div>
@@ -1614,7 +1613,7 @@
       <p class="lede">Who's here, and what's on the line.</p>
       <div class="today">
         <div class="today-head"><b>Right now</b><small id="st-upd"></small></div>
-        <div class="totals t4" aria-label="XO Market in numbers">
+        <div class="totals t4 rows" aria-label="XO Market in numbers">
           <div class="total"><span class="ic violet" aria-hidden="true"><svg width="18" height="18"><use href="#i-users"/></svg></span><div><small>Accounts</small><div class="v"><b class="num sk" id="st-users">–</b><span id="st-users-n"></span></div></div></div>
           <div class="total"><span class="ic blue" aria-hidden="true"><svg width="18" height="18"><use href="#i-coin"/></svg></span><div><small>USDC on XO</small><div class="v"><b class="num sk" id="st-usdc">–</b><span id="st-usdc-n"></span></div></div></div>
           <div class="total"><span class="ic pink" aria-hidden="true"><svg width="18" height="18"><use href="#i-bars"/></svg></span><div><small>Staked in 24h</small><div class="v"><b class="num sk" id="st-staked">–</b><span id="st-staked-n"></span></div></div></div>
