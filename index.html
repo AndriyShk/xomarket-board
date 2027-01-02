@@ -779,6 +779,8 @@
   & .live-head b { display: block; font-size: 16px; font-weight: 600; line-height: 1.2; }
   & .live-head .btc-lg.eth { background: #3c3c3d; } & .live-head .btc-lg.sol { background: #101014; } & .live-head .btc-lg svg { width: 24px; height: 24px; }
   & .live-pick { display: flex; gap: 8px; } & .live-pick .seg { flex: 2 1 0; } & .live-pick .seg:first-child { flex-grow: 3; } & .live-pick .seg button { flex: 1 1 0; }
+  /* how soon the card goes on to the next round by itself */
+  & .live-pick .turning button[aria-pressed="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 2px; height: 2px; border-radius: 2px; background: linear-gradient(var(--up), var(--up)) left / calc(var(--turn, 0) * 100%) 100% no-repeat var(--control); transition: background-size 1s linear; }
   & .chip .coins { display: inline-flex; gap: 3px; } & .chip .coins > * { width: 14px; height: 14px; border-radius: 4px; display: grid; place-items: center; } & .chip .coins svg { width: 11px; height: 11px; }
   & .chip .eth { background: #3c3c3d; } & .chip .sol { background: #101014; }
   & .live-dot { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--up-text); }
@@ -799,6 +801,7 @@
   & .past .r.d i, & .past .r.d em { color: var(--down-text); }
   & .odds { display: flex; flex-direction: column; gap: 10px; }
   & .odds-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); font-weight: 500; }
+  & .odds-head > span { white-space: nowrap; } @media (max-width: 360px) { & .odds-head .wide { display: none; } }
   & .split { display: flex; gap: 3px; height: 8px; }
   & .split i { display: block; height: 100%; border-radius: 99px; background: var(--up); width: 50%; transition: width .6s ease; min-width: 8px; }
   & .split i + i { background: var(--down); flex: 1; width: auto; }
@@ -1493,7 +1496,7 @@
         <div class="past" id="p-l-past"></div>
       </div>
       <div class="odds">
-        <div class="odds-head"><span>Crowd odds this round</span><span class="num" id="p-o-pct"></span></div>
+        <div class="odds-head"><span>Crowd odds<span class="wide"> this round</span></span><span class="num" id="p-o-pct"></span></div>
         <div class="split" aria-hidden="true"><i id="p-o-bar"></i><i></i></div>
         <div class="sides">
           <a class="side up" id="p-l-up" target="_blank" rel="noopener" aria-label="Trade Up on XO Market">Up<b class="num" id="p-o-up"></b></a>
@@ -3556,10 +3559,10 @@ function paintKind() {
   for (const side of ["up", "down"]) { $("l-" + side).href = `https://app.xo.market/pulse/${low}/${pairMins}m?side=${side}&r=andriy_shkinder`; $("l-" + side).setAttribute("aria-label", `Trade ${side === "up" ? "Up" : "Down"} on ${name}, on XO Market`); }
   for (const [id, v] of [["l-coins", pairCoin], ["l-mins", String(pairMins)]]) { for (const b of $(id).querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === v)); movePill($(id), '[aria-pressed="true"]'); }
 }
-function pickKind(c, m) {
+function pickKind(c, m, byItself) {
+  if (!byItself) { stopTurning(); try { localStorage.setItem("pulse-round", c + m); } catch {} }
   if (c === pairCoin && m === pairMins) return;
   pairCoin = c; pairMins = m; LEN = m * 6e4;
-  try { localStorage.setItem("pulse-round", pairCoin + pairMins); } catch {}
   // nothing of the round that was on the card may show under the new name
   clearInterval(resultTimer); clearTimeout(holdTimer);
   liveFor = liveRetry = seenStart = holding = pendingStart = 0; pastRounds = [];
@@ -3568,7 +3571,11 @@ function pickKind(c, m) {
   for (const k of ["o-up", "o-down"]) $(k)._tw = ($(k)._tw || 0) + 1;
   $("o-up").textContent = $("o-down").textContent = $("o-pct").textContent = ""; $("o-bar").style.width = "50%";
   $("l-result").classList.remove("show");
-  paintKind(); renderPast(); tickRound();
+  paintKind();
+  const known = rounds[cfgNow()], startT = Math.floor(Date.now() / LEN) * LEN;
+  if (known && known.start === startT) { showRound(known); if (whole(known)) liveFor = startT; } // read already: no blank card
+  else renderPast();
+  tickRound();
 }
 $("l-coins").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) pickKind(b.dataset.v, pairMins); });
 $("l-mins").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) pickKind(pairCoin, +b.dataset.v); });
@@ -3609,30 +3616,88 @@ async function listed(conditionId) {
   openRounds = (await fetch(`${XO_API}/markets?marketScope=onlyClobPulse&statuses=ACTIVE&page=1&take=50`).then((r) => r.json()).catch(() => ({}))).data || openRounds;
   return find();
 }
+// What is known about the running round of each kind: cfg -> { start, price, past, up, down }. None of it changes until the
+// round ends, so going through the coins asks XO about each of them once a round.
+const rounds = {};
+const whole = (r) => !!(r.price && r.up && r.past.some((m) => Date.parse(m.startsAt) === r.start - r.len));
+async function readRound(cfg, len, startT) {
+  const had = rounds[cfg];
+  if (had && had.start === startT && whole(had)) return had;
+  const get = (q) => fetch(`${XO_API}/${q}`).then((r) => r.json());
+  const [act, past] = await Promise.all([get(`pulse/markets?marketConfigId=${cfg}&status=ACTIVE&limit=6`), get(`pulse/markets?marketConfigId=${cfg}&limit=7`)]);
+  const cur = (act.data || []).find((m) => Date.parse(m.startsAt) === startT);
+  const r = had && had.start === startT ? had : { start: startT, len, price: 0, past: [], up: null, down: null };
+  if (cur && cur.openingPrice) r.price = Number(cur.openingPrice);
+  if (past.data) r.past = past.data.filter((m) => m.winningOutcome != null).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  if (cur && !r.up) {
+    const market = await listed(cur.conditionId), side = (i) => market && (market.outcomes || []).find((o) => o.index === i), up = side(0), down = side(1);
+    if (up && down) Object.assign(r, { up: up.outcomeTokenId, down: down.outcomeTokenId, a: Number(up.currentPrice) / 1e6, b: Number(down.currentPrice) / 1e6 });
+  }
+  return (rounds[cfg] = r);
+}
+function showRound(r) {
+  if (odds.start !== r.start) { odds.start = r.start; odds.a = odds.b = null; odds.up = odds.down = null; $("o-up").textContent = $("o-down").textContent = $("o-pct").textContent = ""; $("o-bar").style.width = "50%"; }
+  if (r.up) { odds.up = r.up; odds.down = r.down; }
+  // start from XO's last known price, so the card isn't blank while the book has no two-sided quote (common in a round's last minute)
+  if (r.up && !$("o-up").textContent) setOdds(r.a, r.b);
+  pollOdds();
+  if (r.price) { $("l-price").classList.remove("sk"); setNum($("l-price"), "l-price", r.price, "price"); }
+  else $("l-price").textContent = "…";
+  // a result that arrived while its "settling" chip was still up gets its moment here too
+  const late = pendingStart && r.past.find((m) => Date.parse(m.startsAt) === pendingStart);
+  pastRounds = r.past;
+  if (late) settle(late); else renderPast();
+}
 async function loadRound(startT) {
-  const cfg = cfgNow(), get = (q) => fetch(`${XO_API}/${q}`).then((r) => r.json());
+  const cfg = cfgNow();
   try {
-    const [act, past] = await Promise.all([get(`pulse/markets?marketConfigId=${cfg}&status=ACTIVE&limit=6`), get(`pulse/markets?marketConfigId=${cfg}&limit=7`)]);
+    const r = await readRound(cfg, LEN, startT);
     if (cfg !== cfgNow()) return; // another round was picked meanwhile
-    const cur = (act.data || []).find((m) => Date.parse(m.startsAt) === startT);
-    if (odds.start !== startT) { odds.start = startT; odds.a = odds.b = null; odds.up = odds.down = null; $("o-up").textContent = $("o-down").textContent = $("o-pct").textContent = ""; $("o-bar").style.width = "50%"; }
-    const market = cur && !odds.up ? await listed(cur.conditionId) : null;
-    if (cfg !== cfgNow()) return;
-    const side = (i) => market && (market.outcomes || []).find((o) => o.index === i), up = side(0), down = side(1);
-    if (up && down) { odds.up = up.outcomeTokenId; odds.down = down.outcomeTokenId; }
-    else if (!odds.up) liveFor = 0; // XO refused the list or doesn't have this round in it yet: ask again shortly
-    // start from XO's last known price, so the card isn't blank while the book has no two-sided quote (common in a round's last minute)
-    if (up && down && !$("o-up").textContent) setOdds(Number(up.currentPrice) / 1e6, Number(down.currentPrice) / 1e6);
-    pollOdds();
-    if (cur && cur.openingPrice) { $("l-price").classList.remove("sk"); setNum($("l-price"), "l-price", Number(cur.openingPrice), "price"); }
-    else { $("l-price").textContent = "…"; liveFor = 0; } // not published yet: ask again in three seconds
-    const done = (past.data || []).filter((m) => m.winningOutcome != null);
-    // a result that arrived while its "settling" chip was still up gets its moment here too
-    const late = pendingStart && done.find((m) => Date.parse(m.startsAt) === pendingStart);
-    if (past.data) pastRounds = done.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
-    if (late) settle(late); else renderPast();
+    showRound(r);
+    if (!r.price || !r.up) liveFor = 0; // not published yet, or XO refused the list: ask again in three seconds
   } catch { if (cfg === cfgNow()) liveFor = 0; }
 }
+
+// ---------- the card turns by itself ----------
+// Every eight seconds it goes on to the next kind of round: BTC, ETH, SOL at 5 minutes, then at 15. The next one is read
+// beforehand, so its numbers are there at once. It waits under the mouse, out of sight and around the end of a round
+// (the result is shown then), and stays where it is once the visitor has picked a round.
+const TURN = 8, ORDER = ["BTC5", "ETH5", "SOL5", "BTC15", "ETH15", "SOL15"];
+const liveCard = BOX.querySelector(".card.live");
+let turning = true, turned = 0, nextUp = null, over = false, inView = false; // turned: seconds this round has been on the card
+const paintTurn = () => $("l-coins").style.setProperty("--turn", Math.min(1, turned / TURN));
+function stopTurning() { turning = false; $("l-coins").classList.remove("turning"); }
+function restTurn() { turned = 0; nextUp = null; paintTurn(); }
+const after = (kind) => ORDER[(ORDER.indexOf(kind) + 1) % ORDER.length];
+const partsOf = (kind) => { const [, c, m] = kind.match(/^([A-Z]+)(\d+)$/); return [c, +m]; };
+function getReady(kind) {
+  const len = partsOf(kind)[1] * 6e4, start = Math.floor(Date.now() / len) * len, n = { kind, start, ok: null };
+  nextUp = n;
+  readRound(KINDS[kind], len, start).then(async (r) => {
+    if (r.up) await fetch(`/api/price?up=${r.up}&down=${r.down}`).then((x) => (x.ok ? x.json() : null)).then((j) => { if (j && j.up > 0 && j.up < 1 && j.down > 0 && j.down < 1) { r.a = j.up; r.b = j.down; } }).catch(() => {});
+    n.ok = !!(r.price && r.up);
+  }).catch(() => { n.ok = false; });
+}
+function turnTick() {
+  const into = Date.now() % 3e5; // every kind of round ends on a 5-minute mark
+  if (!turning || !inView || document.hidden || over || holding || into < 2e4 || into > 29e4 || liveCard.querySelector(".result.show") || liveCard.querySelector(".sides a:focus-visible, .seg button:focus-visible")) return;
+  turned++;
+  paintTurn();
+  if (turned >= TURN - 3 && !nextUp) getReady(after(pairCoin + pairMins));
+  if (turned < TURN || !nextUp || nextUp.ok == null) return;
+  const { kind, ok, start } = nextUp, [c, m] = partsOf(kind);
+  if (start !== Math.floor(Date.now() / (m * 6e4)) * m * 6e4) return getReady(kind); // read before its round ended: read the new one
+  if (!ok) { turned = TURN - 5; return getReady(after(kind)); } // XO has nothing on that one now: try the one after it
+  restTurn();
+  pickKind(c, m, true);
+  if (!noMotion()) for (const el of liveCard.querySelectorAll(".live-head > :not(.live-dot), .live-now, .past-wrap, .odds")) play(el, [{ opacity: 0.25 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+}
+liveCard.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") over = true; });
+liveCard.addEventListener("pointerleave", () => { over = false; });
+liveCard.addEventListener("pointerdown", () => { if (turning) restTurn(); }); // never changes under a finger
+new IntersectionObserver((seen) => { inView = seen[seen.length - 1].isIntersecting; if (!inView) restTurn(); }, { threshold: 0.5 }).observe(liveCard);
+$("l-coins").classList.add("turning");
+setInterval(turnTick, 1000);
 setInterval(tickRound, 1000);
 
 // ---------- the moment a round settles ----------
