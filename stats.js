@@ -11,7 +11,7 @@
   const put = (id, html) => { $(id).innerHTML = html; $(id).classList.remove("sk"); };
 
   // XO's X pictures come without the part they all share; anything else is a full address
-  const face = (w, size = "sm") => `<span class="av ${size}" style="background:${/^#[0-9a-f]{6}$/i.test(w.c) ? w.c : "#a293ff"}">${esc((w.u[0] || "?").toUpperCase())}${w.a ? `<img src="${esc(/^https?:/.test(w.a) ? w.a : "https://pbs.twimg.com/profile_images/" + w.a)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`;
+  const face = (w, size = "sm") => { const a = faceOf(w.a); return `<span class="av ${size}" style="background:${/^#[0-9a-f]{6}$/i.test(w.c) ? w.c : "#a293ff"}">${esc((w.u[0] || "?").toUpperCase())}${a ? `<img src="${esc(/^https?:/.test(a) ? a : "https://pbs.twimg.com/profile_images/" + a)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`; };
 
   // a Pulse round's coin, from its name: "ETH Up or Down 15m"
   const coinOf = (t) => ((t || "").match(/^(ETH|SOL)\b/) || ["btc"])[0].toLowerCase();
@@ -87,6 +87,7 @@
     const r = await fetch("/api/data?b=stats", { cache: "no-store" });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     data = await r.json();
+    Object.assign(FACES, data.faces);
     renderNumbers(); renderStakes(); renderTraders(); showUpdated();
   }
   // the stakes on their own, twice a minute (api/stakes.mjs adds the trades made since the workflow's last run)

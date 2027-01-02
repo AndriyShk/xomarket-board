@@ -59,10 +59,14 @@ jobs:
         continue-on-error: true
         timeout-minutes: 3
         run: node scripts/prices.mjs
+      - name: Faces
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node scripts/faces.mjs
       - name: Publish to the data branch
         run: |
           mkdir -p pub/maco pub/pulse pub/stats
-          for f in maco/days.json maco/state.json pulse/days.json pulse/state.json stats/days.json stats/live.json stats/prices.json; do
+          for f in maco/days.json maco/state.json pulse/days.json pulse/state.json stats/days.json stats/live.json stats/prices.json stats/faces.json; do
             [ -f "data/$f" ] && cp "data/$f" "pub/$f"
           done
           cd pub
